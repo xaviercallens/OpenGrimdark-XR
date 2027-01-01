@@ -1,0 +1,146 @@
+[
+  {
+    "attacker": "a1",
+    "defender": "b1",
+    "distance_in": 41.437,
+    "expected_damage": 3.0864,
+    "expected_kills": 3.0864,
+    "los_blocked": true
+  },
+  {
+    "attacker": "a1",
+    "defender": "b2",
+    "distance_in": 34.059,
+    "expected_damage": 0.463,
+    "expected_kills": 0.0386,
+    "los_blocked": true
+  },
+  {
+    "attacker": "a1",
+    "defender": "b3",
+    "distance_in": 29.12,
+    "expected_damage": 0.7407,
+    "expected_kills": 0.2469,
+    "los_blocked": false
+  },
+  {
+    "attacker": "a2",
+    "defender": "b1",
+    "distance_in": 34.132,
+    "expected_damage": 5.5556,
+    "expected_kills": 2.2222,
+    "los_blocked": true
+  },
+  {
+    "attacker": "a2",
+    "defender": "b2",
+    "distance_in": 34.67,
+    "expected_damage": 2.2222,
+    "expected_kills": 0.1852,
+    "los_blocked": true
+  },
+  {
+    "attacker": "a2",
+    "defender": "b3",
+    "distance_in": 24.698,
+    "expected_damage": 2.6667,
+    "expected_kills": 0.8889,
+    "los_blocked": false
+  },
+  {
+    "attacker": "a3",
+    "defender": "b1",
+    "distance_in": 42.19,
+    "expected_damage": 8.3333,
+    "expected_kills": 3.3333,
+    "los_blocked": true
+  },
+  {
+    "attacker": "a3",
+    "defender": "b2",
+    "distance_in": 38.897,
+    "expected_damage": 4.4444,
+    "expected_kills": 0.3704,
+    "los_blocked": true
+  },
+  {
+    "attacker": "a3",
+    "defender": "b3",
+    "distance_in": 31.064,
+    "expected_damage": 5.0,
+    "expected_kills": 1.6667,
+    "los_blocked": true
+  },
+  {
+    "attacker": "b1",
+    "defender": "a1",
+    "distance_in": 41.437,
+    "expected_damage": 1.6667,
+    "expected_kills": 0.8333,
+    "los_blocked": true
+  },
+  {
+    "attacker": "b1",
+    "defender": "a2",
+    "distance_in": 34.132,
+    "expected_damage": 0.2778,
+    "expected_kills": 0.0278,
+    "los_blocked": true
+  },
+  {
+    "attacker": "b1",
+    "defender": "a3",
+    "distance_in": 42.19,
+    "expected_damage": 0.2778,
+    "expected_kills": 0.0231,
+    "los_blocked": true
+  },
+  {
+    "attacker": "b2",
+    "defender": "a1",
+    "distance_in": 34.059,
+    "expected_damage": 5.5556,
+    "expected_kills": 1.8519,
+    "los_blocked": true
+  },
+  {
+    "attacker": "b2",
+    "defender": "a2",
+    "distance_in": 34.67,
+    "expected_damage": 3.3333,
+    "expected_kills": 0.2778,
+    "los_blocked": true
+  },
+  {
+    "attacker": "b2",
+    "defender": "a3",
+    "distance_in": 38.897,
+    "expected_damage": 1.6667,
+    "expected_kills": 0.1389,
+    "los_blocked": true
+  },
+  {
+    "attacker": "b3",
+    "defender": "a1",
+    "distance_in": 29.12,
+    "expected_damage": 5.3333,
+    "expected_kills": 2.6667,
+    "los_blocked": false
+  },
+  {
+    "attacker": "b3",
+    "defender": "a2",
+    "distance_in": 24.698,
+    "expected_damage": 2.0,
+    "expected_kills": 0.2,
+    "los_blocked": false
+  },
+  {
+    "attacker": "b3",
+    "defender": "a3",
+    "distance_in": 31.064,
+    "expected_damage": 1.0,
+    "expected_kills": 0.0833,
+    "los_blocked": true
+  }
+]

@@ -8,6 +8,7 @@ extends Node3D
 ## - Desktop 3D fallback (P = passthrough toggle, R = recenter, Tab = attacker, E = target, Space = recompute)
 
 const INCH_TO_M: float = 0.0254
+const MathhammerLib := preload("res://scripts/mathhammer.gd")
 @export var board_scale: float = 0.5
 @export var table_height_m: float = 0.76
 @export var army_json_path: String = "res://data/sample_army.json"
@@ -381,7 +382,7 @@ func _compute_and_display_combat() -> void:
 	var dz := float(def["z"])
 	var dist_in := Vector2(ax - dx, az - dz).length()
 	var blocked := _seg_blocked(ax, az, dx, dz)
-	var mh: Dictionary = Mathhammer.compute_expected(att, def)
+	var mh: Dictionary = MathhammerLib.compute_expected(att, def)
 	var line := "%s → %s | %.1f\" | %s | Blesse %d+ | Dégâts: %.2f PV (%.2f fig.)" % [
 		String(att["name"]), String(def["name"]), dist_in,
 		"LoS BLOQUÉE" if blocked else "LoS OK",

@@ -25,6 +25,11 @@ jobs:
       - name: Run Mathhammer unit tests
         run: python tools/test_mathhammer.py
 
+      - name: Run Monte Carlo battle matrix & 3-way parity check (Python vs Godot vs Web JS)
+        run: |
+          python tools/simulate_battle.py
+          python tools/verify_parity.py
+
       - name: Check data sync (data/ <-> godot_xr/data/)
         run: python scripts/sync_data.py --check
 
