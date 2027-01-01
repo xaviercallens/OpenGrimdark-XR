@@ -1,5 +1,5 @@
 ; Engine configuration file.
-; OpenGrimdark-XR — Godot 4.7.1 OpenXR + Meta Quest 3S Mixed Reality tabletop starter.
+; OpenGrimdark-XR — Godot 4.7.1 OpenXR + Meta Quest 3S Mixed Reality tabletop project.
 ; License: MIT (zero Games Workshop assets, text, or trademarks).
 
 config_version=5
@@ -21,11 +21,21 @@ window/size/viewport_width=1280
 window/size/viewport_height=720
 window/vsync/vsync_mode=0
 
+[editor_plugins]
+
+enabled=PackedStringArray("res://addons/godot-xr-tools/plugin.cfg")
+
+[physics]
+
+common/physics_ticks_per_second=90
+
 [rendering]
 
 viewport/transparent_bg=true
+environment/defaults/default_clear_color=Color(0, 0, 0, 0)
 anti_aliasing/quality/msaa_3d=2
 renderer/rendering_method.mobile="mobile"
+textures/vram_compression/import_etc2_astc=true
 
 [xr]
 
@@ -33,4 +43,6 @@ openxr/enabled=true
 openxr/default_action_map="res://openxr_action_map.tres"
 openxr/reference_space=2
 openxr/environment_blend_mode=0
+openxr/extensions/meta/passthrough=true
+openxr/extensions/meta/hand_tracking_aim=true
 shaders/enabled=true

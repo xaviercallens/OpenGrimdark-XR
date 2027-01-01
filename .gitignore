@@ -3,9 +3,10 @@ __pycache__/
 *.py[cod]
 .venv/
 
-# Godot build / cache / forked third-party clones
+# Godot build / cache / installed addons / forked third-party clones
 godot_xr/.godot/
 godot_xr/.import/
+godot_xr/addons/
 build/
 third_party/
 

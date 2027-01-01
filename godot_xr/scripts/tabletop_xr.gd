@@ -1,10 +1,11 @@
 extends Node3D
 ## OpenGrimdark-XR — Main Mixed Reality / VR Tabletop Controller (Godot 4.7.1 + OpenXR).
-## Supports:
-## - Meta Quest 3S Alpha-Blend Passthrough (MR) & Virtual Reality (VR) mode toggle
-## - PCVR on RTX 2070 (Link / AirLink / Virtual Desktop) & standalone Quest OpenXR APK
-## - Desktop 3D fallback (mouse orbit + click select/move) when no HMD is attached
-## - Real-world tabletop scale (1 inch = 0.0254 m, scaled 0.5x by default for comfort = 0.76m x 0.56m)
+## Features:
+## - Meta Quest 3S Alpha-Blend Passthrough (MR) & Virtual Reality (VR) toggle
+## - Compatible with godot-xr-tools & godot_openxr_vendors (Meta extensions auto-detected)
+## - VR controller laser raycast: point at miniatures, grab/move with grip, target with trigger
+## - Live 3D distance ruler (inches), LoS blockage check against ruins, and Mathhammer odds
+## - Desktop 3D fallback (P = passthrough toggle, R = recenter, Tab = attacker, E = target, Space = recompute)
 
 const INCH_TO_M: float = 0.0254
 @export var board_scale: float = 0.5
@@ -16,7 +17,10 @@ const INCH_TO_M: float = 0.0254
 @onready var tabletop_root: Node3D = $TabletopRoot
 @onready var status_label: Label3D = $TabletopRoot/StatusLabel3D
 @onready var desktop_cam: Camera3D = $DesktopCamera3D
+@onready var left_controller: XRController3D = $XROrigin3D/LeftController3D
 @onready var right_controller: XRController3D = $XROrigin3D/RightController3D
+@onready var right_ray: RayCast3D = $XROrigin3D/RightController3D/PointerRay
+@onready var left_ray: RayCast3D = $XROrigin3D/LeftController3D/PointerRay
 @onready var los_mesh_inst: MeshInstance3D = $TabletopRoot/LosLine
 
 var openxr_interface: XRInterface = null
@@ -24,17 +28,31 @@ var xr_active: bool = false
 var passthrough_enabled: bool = false
 var scene_data: Dictionary = {}
 var unit_nodes: Dictionary = {}
+var unit_order: Array[String] = []
 var terrain_boxes: Array[Dictionary] = []
 var selected_unit_id: String = ""
 var target_unit_id: String = ""
+var grabbed_unit_id: String = ""
+var grab_controller: XRController3D = null
 
 
 func _ready() -> void:
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+	_report_addons()
 	_init_openxr()
+	_connect_controllers()
 	_load_army_data()
 	_build_tabletop()
 	_update_status_text("OpenGrimdark-XR prêt")
+
+
+func _report_addons() -> void:
+	var has_xrt := FileAccess.file_exists("res://addons/godot-xr-tools/plugin.cfg")
+	var has_vendors := FileAccess.file_exists("res://addons/godotopenxrvendors/plugin.gdextension")
+	var has_meta_pt := ClassDB.class_exists(&"OpenXRFbPassthroughExtension")
+	print("[OpenGrimdark-XR] Addons: xr-tools=%s | openxr-vendors=%s | meta-passthrough=%s" % [
+		str(has_xrt), str(has_vendors), str(has_meta_pt)
+	])
 
 
 func _init_openxr() -> void:
@@ -51,6 +69,13 @@ func _init_openxr() -> void:
 		desktop_cam.current = true
 		_set_passthrough(false)
 		print("[OpenGrimdark-XR] Aucun casque OpenXR détecté — mode bureau 3D actif.")
+
+
+func _connect_controllers() -> void:
+	for ctrl in [left_controller, right_controller]:
+		if ctrl:
+			ctrl.button_pressed.connect(_on_controller_button_pressed.bind(ctrl))
+			ctrl.button_released.connect(_on_controller_button_released.bind(ctrl))
 
 
 func _set_passthrough(enable: bool) -> void:
@@ -81,6 +106,75 @@ func _set_passthrough(enable: bool) -> void:
 		print("[OpenGrimdark-XR] Mode VR opaque activé.")
 
 
+func _on_controller_button_pressed(btn_name: String, ctrl: XRController3D) -> void:
+	var ray: RayCast3D = right_ray if ctrl == right_controller else left_ray
+	if btn_name == "by_button" or btn_name == "ax_button":
+		_set_passthrough(not passthrough_enabled)
+		_update_status_text("Mode : " + ("MR Passthrough" if passthrough_enabled else "VR"))
+	elif btn_name == "grip_click":
+		var hit_id := _raycast_unit_id(ray)
+		if hit_id != "":
+			grabbed_unit_id = hit_id
+			grab_controller = ctrl
+			selected_unit_id = hit_id
+			_update_status_text("Figurine saisie : " + String(unit_nodes[hit_id]["data"]["name"]))
+	elif btn_name == "trigger_click":
+		var hit_id := _raycast_unit_id(ray)
+		if hit_id != "":
+			if selected_unit_id != "" and hit_id != selected_unit_id:
+				var sel_f := String(unit_nodes[selected_unit_id]["data"].get("faction", ""))
+				var hit_f := String(unit_nodes[hit_id]["data"].get("faction", ""))
+				if hit_f != sel_f:
+					target_unit_id = hit_id
+				else:
+					selected_unit_id = hit_id
+			else:
+				selected_unit_id = hit_id
+			_compute_and_display_combat()
+
+
+func _on_controller_button_released(btn_name: String, ctrl: XRController3D) -> void:
+	if btn_name == "grip_click" and ctrl == grab_controller:
+		grabbed_unit_id = ""
+		grab_controller = null
+		_compute_and_display_combat()
+
+
+func _process(_delta: float) -> void:
+	# Move grabbed miniature smoothly along the tabletop plane (y = 0 in TabletopRoot space)
+	if grabbed_unit_id != "" and grab_controller != null and unit_nodes.has(grabbed_unit_id):
+		var origin_w := grab_controller.global_position
+		var dir_w := -grab_controller.global_transform.basis.z.normalized()
+		var plane_y := tabletop_root.global_position.y
+		if abs(dir_w.y) > 0.001:
+			var t := (plane_y - origin_w.y) / dir_w.y
+			if t > 0.0 and t < 5.0:
+				var hit_w := origin_w + dir_w * t
+				var local_pt := tabletop_root.to_local(hit_w)
+				var s := _s()
+				var board: Dictionary = scene_data.get("board", {"width_in": 60.0, "height_in": 44.0})
+				var hw := float(board["width_in"]) * 0.5
+				var hd := float(board["height_in"]) * 0.5
+				var bx := clampf(local_pt.x / s + hw, 1.5, float(board["width_in"]) - 1.5)
+				var bz := clampf(local_pt.z / s + hd, 1.5, float(board["height_in"]) - 1.5)
+				unit_nodes[grabbed_unit_id]["data"]["x"] = bx
+				unit_nodes[grabbed_unit_id]["data"]["z"] = bz
+				unit_nodes[grabbed_unit_id]["node"].position = _board_to_local(bx, 0.0, bz)
+				_compute_and_display_combat()
+
+
+func _raycast_unit_id(ray: RayCast3D) -> String:
+	if ray == null:
+		return ""
+	ray.force_raycast_update()
+	if not ray.is_colliding():
+		return ""
+	var col := ray.get_collider()
+	if col and col.has_meta("unit_id"):
+		return String(col.get_meta("unit_id"))
+	return ""
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode == KEY_P:
@@ -89,6 +183,14 @@ func _unhandled_input(event: InputEvent) -> void:
 		elif event.keycode == KEY_R:
 			tabletop_root.position = Vector3(0.0, table_height_m, -0.75)
 			_update_status_text("Table recentrée")
+		elif event.keycode == KEY_TAB and unit_order.size() > 0:
+			var i := unit_order.find(selected_unit_id)
+			selected_unit_id = unit_order[(i + 1) % unit_order.size()]
+			_compute_and_display_combat()
+		elif event.keycode == KEY_E and unit_order.size() > 0:
+			var i := unit_order.find(target_unit_id)
+			target_unit_id = unit_order[(i + 1) % unit_order.size()]
+			_compute_and_display_combat()
 		elif event.keycode == KEY_SPACE:
 			_compute_and_display_combat()
 
@@ -124,7 +226,6 @@ func _build_tabletop() -> void:
 	var bw := float(board["width_in"]) * s
 	var bd := float(board["height_in"]) * s
 
-	# Tabletop slab
 	var table_mesh := BoxMesh.new()
 	table_mesh.size = Vector3(bw, 0.02, bd)
 	var table_mat := StandardMaterial3D.new()
@@ -136,7 +237,6 @@ func _build_tabletop() -> void:
 	table_inst.position = Vector3(0, -0.01, 0)
 	tabletop_root.add_child(table_inst)
 
-	# Terrain (gothic ruins, crates, pillars)
 	terrain_boxes.clear()
 	for t in scene_data.get("terrain", []):
 		var node := MeshInstance3D.new()
@@ -147,10 +247,7 @@ func _build_tabletop() -> void:
 		box.size = Vector3(w * s, h * s, d * s)
 		node.mesh = box
 		var mat := StandardMaterial3D.new()
-		if String(t.get("kind", "")) == "crate_stack":
-			mat.albedo_color = Color(0.45, 0.30, 0.22)
-		else:
-			mat.albedo_color = Color(0.40, 0.38, 0.36)
+		mat.albedo_color = Color(0.45, 0.30, 0.22) if String(t.get("kind", "")) == "crate_stack" else Color(0.40, 0.38, 0.36)
 		mat.roughness = 0.92
 		node.material_override = mat
 		node.position = _board_to_local(float(t["x"]), h * 0.5, float(t["z"]))
@@ -158,17 +255,19 @@ func _build_tabletop() -> void:
 		tabletop_root.add_child(node)
 		terrain_boxes.append(t)
 
-	# Miniatures on standardized bases (25/32/40/60/90 mm)
 	unit_nodes.clear()
+	unit_order.clear()
 	for u in scene_data.get("units", []):
+		var uid := String(u["id"])
 		var holder := Node3D.new()
-		holder.name = String(u["id"])
+		holder.name = uid
 		holder.position = _board_to_local(float(u["x"]), 0.0, float(u["z"]))
 
 		var radius_in: float = (float(u.get("base_mm", 32.0)) / 25.4) * 0.5
+		var base_r := maxf(radius_in, 0.65) * s
 		var base_mesh := CylinderMesh.new()
-		base_mesh.top_radius = max(radius_in, 0.65) * s
-		base_mesh.bottom_radius = base_mesh.top_radius * 1.06
+		base_mesh.top_radius = base_r
+		base_mesh.bottom_radius = base_r * 1.06
 		base_mesh.height = 0.16 * s
 		var base_inst := MeshInstance3D.new()
 		base_inst.mesh = base_mesh
@@ -181,12 +280,15 @@ func _build_tabletop() -> void:
 		var arch := String(u.get("archetype", "infantry"))
 		var body := MeshInstance3D.new()
 		var body_mesh := BoxMesh.new()
+		var bh := 1.9 * s
 		if arch == "tank":
 			body_mesh.size = Vector3(3.4 * s, 1.4 * s, 2.4 * s)
 			body.position = Vector3(0, 0.85 * s, 0)
+			bh = 1.6 * s
 		elif arch == "walker":
 			body_mesh.size = Vector3(1.8 * s, 3.2 * s, 1.8 * s)
 			body.position = Vector3(0, 1.7 * s, 0)
+			bh = 3.3 * s
 		else:
 			body_mesh.size = Vector3(0.9 * s, 1.9 * s, 0.9 * s)
 			body.position = Vector3(0, 1.05 * s, 0)
@@ -198,15 +300,74 @@ func _build_tabletop() -> void:
 		body.material_override = body_mat
 		holder.add_child(body)
 
+		# VR raycast hitbox (for Quest 3S laser pick & grip grab)
+		var hit_body := StaticBody3D.new()
+		hit_body.set_meta("unit_id", uid)
+		var col_shape := CollisionShape3D.new()
+		var cyl := CylinderShape3D.new()
+		cyl.radius = maxf(base_r * 1.15, 0.02)
+		cyl.height = maxf(bh, 0.04)
+		col_shape.shape = cyl
+		col_shape.position = Vector3(0, cyl.height * 0.5, 0)
+		hit_body.add_child(col_shape)
+		holder.add_child(hit_body)
+
 		tabletop_root.add_child(holder)
-		unit_nodes[String(u["id"])] = {"node": holder, "data": u}
+		unit_nodes[uid] = {"node": holder, "data": u}
+		unit_order.append(uid)
 
 		if selected_unit_id == "" and String(u.get("faction", "")) == "A":
-			selected_unit_id = String(u["id"])
+			selected_unit_id = uid
 		elif target_unit_id == "" and String(u.get("faction", "")) == "B":
-			target_unit_id = String(u["id"])
+			target_unit_id = uid
 
 	_compute_and_display_combat()
+
+
+func _seg_blocked(ax: float, az: float, bx: float, bz: float) -> bool:
+	for t in terrain_boxes:
+		if float(t.get("h", 0.0)) < 3.0:
+			continue
+		var tx := float(t["x"])
+		var tz := float(t["z"])
+		var rot := -float(t.get("rot", 0.0))
+		var cr := cos(rot)
+		var sr := sin(rot)
+		var x0 := (ax - tx) * cr - (az - tz) * sr
+		var y0 := (ax - tx) * sr + (az - tz) * cr
+		var x1 := (bx - tx) * cr - (bz - tz) * sr
+		var y1 := (bx - tx) * sr + (bz - tz) * cr
+		var hx := float(t.get("w", 2.0)) * 0.5
+		var hy := float(t.get("d", 2.0)) * 0.5
+		var t0 := 0.0
+		var t1 := 1.0
+		var dx := x1 - x0
+		var dy := y1 - y0
+		var blocked := true
+		for pq in [[-dx, x0 + hx], [dx, hx - x0], [-dy, y0 + hy], [dy, hy - y0]]:
+			var p: float = pq[0]
+			var q: float = pq[1]
+			if absf(p) < 1e-6:
+				if q < 0.0:
+					blocked = false
+					break
+			else:
+				var r := q / p
+				if p < 0.0:
+					if r > t1:
+						blocked = false
+						break
+					if r > t0:
+						t0 = r
+				else:
+					if r < t0:
+						blocked = false
+						break
+					if r < t1:
+						t1 = r
+		if blocked and t0 <= t1:
+			return true
+	return false
 
 
 func _compute_and_display_combat() -> void:
@@ -214,21 +375,28 @@ func _compute_and_display_combat() -> void:
 		return
 	var att: Dictionary = unit_nodes[selected_unit_id]["data"]
 	var def: Dictionary = unit_nodes[target_unit_id]["data"]
-	var dist_in := Vector2(float(att["x"]) - float(def["x"]), float(att["z"]) - float(def["z"])).length()
+	var ax := float(att["x"])
+	var az := float(att["z"])
+	var dx := float(def["x"])
+	var dz := float(def["z"])
+	var dist_in := Vector2(ax - dx, az - dz).length()
+	var blocked := _seg_blocked(ax, az, dx, dz)
 	var mh: Dictionary = Mathhammer.compute_expected(att, def)
-	var line := "%s → %s | %.1f\" | Blessure %d+ | Dégâts esp.: %.2f PV (%.2f fig.)" % [
+	var line := "%s → %s | %.1f\" | %s | Blesse %d+ | Dégâts: %.2f PV (%.2f fig.)" % [
 		String(att["name"]), String(def["name"]), dist_in,
+		"LoS BLOQUÉE" if blocked else "LoS OK",
 		int(mh["wound_target"]), float(mh["expected_damage"]), float(mh["expected_kills"])
 	]
 	_update_status_text(line)
-	_draw_los_ray(_board_to_local(float(att["x"]), 1.8, float(att["z"])), _board_to_local(float(def["x"]), 1.8, float(def["z"])))
+	var col := Color(0.95, 0.35, 0.30) if blocked else Color(0.35, 0.90, 0.58)
+	_draw_los_ray(_board_to_local(ax, 1.8, az), _board_to_local(dx, 1.8, dz), col)
 
 
-func _draw_los_ray(a: Vector3, b: Vector3) -> void:
+func _draw_los_ray(a: Vector3, b: Vector3, col: Color) -> void:
 	var im := ImmediateMesh.new()
 	var mat := StandardMaterial3D.new()
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.albedo_color = Color(0.95, 0.78, 0.30)
+	mat.albedo_color = col
 	im.surface_begin(Mesh.PRIMITIVE_LINES, mat)
 	im.surface_add_vertex(a)
 	im.surface_add_vertex(b)

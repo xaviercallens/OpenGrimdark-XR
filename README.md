@@ -34,21 +34,24 @@ Projet **open source (licence MIT)** combinant **jeu de plateau tactique *grimda
 ## Démarrage rapide
 
 ```powershell
-# 1. Synchroniser les données et lancer les tests
+# 1. Installer les greffons MIT Godot (xr-tools + openxr-vendors v5.2.1) sur D:\
+.\scripts\install_addons.ps1
+
+# 2. Synchroniser les données et lancer les tests
 python scripts/sync_data.py
 python tools/test_mathhammer.py
 
-# 2. Ouvrir le visualiseur 3D (index.html) ou WebXR Quest 3S (xr.html)
+# 3. Ouvrir le visualiseur 3D (index.html) ou WebXR Quest 3S (xr.html)
 python -m http.server 8080 --directory web
 
-# 3. Lancer la validation Godot headless ou ouvrir dans Godot 4.7.1
+# 4. Lancer la validation Godot headless ou ouvrir dans Godot 4.7.1
 .\scripts\run_godot_pcvr.ps1 -HeadlessCheck
 .\scripts\run_godot_pcvr.ps1 -Editor
 
-# 4. Vérifier si le Meta Quest 3S est branché en USB
+# 5. Vérifier si le Meta Quest 3S est branché en USB
 .\scripts\check_quest3s_adb.ps1
 
-# 5. Cloner les 5 forks MIT dans third_party/
+# 6. Cloner les 5 forks MIT dans third_party/
 .\scripts\setup_forks.ps1
 ```
 
