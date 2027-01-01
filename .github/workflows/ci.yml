@@ -27,8 +27,12 @@ jobs:
           CUDA_VISIBLE_DEVICES: ""
         run: python tools/test_architecture.py
 
-      - name: Run Mathhammer unit tests
-        run: python tools/test_mathhammer.py
+      - name: Run Mathhammer & Multi-Agent RL unit tests (CPU-only)
+        env:
+          CUDA_VISIBLE_DEVICES: ""
+        run: |
+          python tools/test_mathhammer.py
+          python tools/test_rl_agent.py
 
       - name: Run Monte Carlo battle matrix & 3-way parity check (Python vs Godot vs Web JS)
         run: |

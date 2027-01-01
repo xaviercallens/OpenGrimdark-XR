@@ -137,7 +137,14 @@ class ArchitectureTests(unittest.TestCase):
         self.assertIn("Forge Rouge", p2d)
         for fac in ("Azur", "Viride", "Carapace", "Acier"):
             self.assertIn(fac, p2d, f"Missing 2-4 player faction {fac} in web/play2d.html")
-        self.assertIn("buildBoardTexture", p2d)
+        for marker in ("buildBoardTexture", "RL_POLICY", "4p_2h_2ai_coop", "triggerOverwatchOnMove", "testMoralBattleshock", "mathhammerPreview"):
+            self.assertIn(marker, p2d, f"Missing expected feature {marker} in web/play2d.html")
+        # Validate trained RL policy JSON artifact
+        rl_pol = json.loads((ROOT / "data" / "rl_policy_forge_rouge.json").read_text(encoding="utf-8"))
+        self.assertEqual(rl_pol["schema"], "open-grimdark.rl_policy/1.0")
+        self.assertEqual(len(rl_pol["actions"]), 5)
+        self.assertEqual(len(rl_pol["weights"]), 5)
+        self.assertGreaterEqual(rl_pol["training_stats"]["hybrid_win_rate_vs_random"], 0.7)
         self.assertIn("immersive-ar", xr)
         self.assertIn("immersive-vr", xr)
         self.assertIn("renderer.xr.enabled = true", xr)

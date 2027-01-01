@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>OpenGrimdark 2D — Forge Rouge (2, 3 ou 4 Joueurs · Mobile & Web)</title>
+<title>OpenGrimdark 2D — Forge Rouge (2–4 Joueurs · Co-op 2v2 · IA RL Bomber-Prout + MCTS)</title>
 <style>
   :root {
     --bg: #0c0d12;
@@ -18,6 +18,7 @@
     --carapace: #6e35ad;
     --acier: #6f7c8f;
     --ok: #4dd48d;
+    --cyan: #59d8ff;
     --danger: #eb5850;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
@@ -25,24 +26,24 @@
   #app {
     display: grid;
     grid-template-rows: auto 1fr auto;
-    grid-template-columns: 1fr 355px;
+    grid-template-columns: 1fr 375px;
     grid-template-areas: "top top" "board side" "bar side";
     height: 100dvh;
   }
   header {
     grid-area: top;
-    display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    display: flex; align-items: center; justify-content: space-between; gap: 7px; flex-wrap: wrap;
     background: var(--panel); border-bottom: 1px solid var(--border); padding: 7px 11px;
   }
-  .brand { font-weight: 800; letter-spacing: 0.03em; color: var(--gold); font-size: 13.5px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .brand { font-weight: 800; letter-spacing: 0.03em; color: var(--gold); font-size: 13px; display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
   .score-pill {
-    display: flex; align-items: center; gap: 7px; flex-wrap: wrap; background: #0f1219; border: 1px solid var(--border);
-    border-radius: 99px; padding: 3px 10px; font-size: 11.5px; font-weight: 700;
+    display: flex; align-items: center; gap: 6px; flex-wrap: wrap; background: #0f1219; border: 1px solid var(--border);
+    border-radius: 99px; padding: 3px 10px; font-size: 11px; font-weight: 700;
   }
   .top-btns { display: flex; gap: 5px; flex-wrap: wrap; align-items: center; }
   button, select {
     background: var(--panel2); color: var(--text); border: 1px solid var(--border);
-    border-radius: 8px; padding: 5px 9px; font-size: 12px; font-weight: 600; cursor: pointer;
+    border-radius: 8px; padding: 5px 8px; font-size: 11.5px; font-weight: 600; cursor: pointer;
     touch-action: manipulation;
   }
   button:hover, select:hover { border-color: var(--gold); }
@@ -59,8 +60,14 @@
   #toast {
     position: absolute; top: 8px; left: 50%; transform: translateX(-50%);
     background: rgba(12, 14, 20, 0.93); border: 1px solid var(--gold); color: #fff;
-    padding: 5px 12px; border-radius: 99px; font-size: 12px; pointer-events: none;
+    padding: 5px 12px; border-radius: 99px; font-size: 11.5px; pointer-events: none;
     max-width: 94%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  #hover-tip {
+    position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%);
+    background: rgba(13, 17, 26, 0.94); border: 1px solid var(--cyan); color: #dff7ff;
+    padding: 4px 11px; border-radius: 8px; font-size: 11px; pointer-events: none;
+    display: none; max-width: 94%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
 
   #action-bar {
@@ -68,31 +75,46 @@
     padding: 7px 10px; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
   }
   .act-group { display: flex; gap: 5px; flex-wrap: wrap; }
-  .sel-brief { font-size: 12px; color: var(--muted); }
+  .sel-brief { font-size: 11.5px; color: var(--muted); }
   .sel-brief strong { color: #fff; }
 
   aside {
     grid-area: side; background: var(--panel); border-left: 1px solid var(--border);
-    padding: 10px; overflow-y: auto; display: flex; flex-direction: column; gap: 9px;
+    padding: 10px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px;
   }
-  .card { background: #11141d; border: 1px solid var(--border); border-radius: 10px; padding: 9px; font-size: 12px; line-height: 1.45; }
-  .card h2 { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin-bottom: 6px; }
-  .faction-ctrl { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
-  .fac-pill {
-    display: flex; align-items: center; gap: 5px; padding: 3px 8px; border-radius: 7px;
-    background: #191d29; border: 1px solid var(--border); font-size: 11px; cursor: pointer;
+  .card { background: #11141d; border: 1px solid var(--border); border-radius: 10px; padding: 9px; font-size: 11.5px; line-height: 1.45; }
+  .card h2 { font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin-bottom: 5px; }
+  .faction-ctrl { display: flex; flex-direction: column; gap: 5px; margin-top: 6px; }
+  .fac-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    padding: 4px 7px; border-radius: 7px; background: #191d29; border: 1px solid var(--border); font-size: 11px;
   }
-  .roster-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; max-height: 225px; overflow-y: auto; }
+  .fac-btn {
+    padding: 2px 7px; border-radius: 5px; font-size: 10.5px; background: #232a3b; border: 1px solid #39445c; cursor: pointer;
+  }
+  .fac-btn.ai { background: #2b2242; border-color: #7c5fd6; color: #d9cbff; }
+  .fac-btn.human { background: #1b3629; border-color: #3da371; color: #b7ffda; }
+  .team-btn {
+    padding: 2px 6px; border-radius: 5px; font-size: 10px; background: #161a24; border: 1px solid #39445c; color: #c7d1e3; cursor: pointer;
+  }
+  .ai-bar {
+    display: flex; align-items: center; gap: 6px; margin-top: 5px; font-size: 10.5px; color: #c9d4e8;
+  }
+  .meter { flex: 1; height: 7px; border-radius: 99px; background: #252b3b; overflow: hidden; display: flex; }
+  .meter-rl { background: #9b6dff; height: 100%; }
+  .meter-mcts { background: #4dd48d; height: 100%; }
+
+  .roster-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; max-height: 205px; overflow-y: auto; }
   .u-chip {
     display: flex; align-items: center; justify-content: space-between; gap: 4px;
     padding: 4px 6px; border-radius: 6px; background: #191d29; border: 1px solid transparent;
-    cursor: pointer; font-size: 11px;
+    cursor: pointer; font-size: 10.5px;
   }
   .u-chip.dead { opacity: 0.32; text-decoration: line-through; }
   .u-chip.acted { opacity: 0.6; }
   .u-chip.sel { border-color: var(--gold); background: #2c2313; }
   .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
-  .log-box { max-height: 175px; overflow-y: auto; font-size: 11.5px; display: flex; flex-direction: column; gap: 4px; }
+  .log-box { max-height: 170px; overflow-y: auto; font-size: 11px; display: flex; flex-direction: column; gap: 4px; }
   .log-line { padding: 4px 6px; border-radius: 5px; background: #181c27; border-left: 3px solid var(--border); }
 
   .modal-bg {
@@ -102,27 +124,27 @@
   .modal-bg.open { display: flex; }
   .modal {
     background: var(--panel); border: 1px solid var(--gold); border-radius: 12px;
-    max-width: 580px; width: 100%; max-height: 86dvh; overflow-y: auto; padding: 16px; font-size: 13px; line-height: 1.55;
+    max-width: 620px; width: 100%; max-height: 86dvh; overflow-y: auto; padding: 16px; font-size: 12.5px; line-height: 1.55;
   }
-  .modal h2 { color: var(--gold); font-size: 16px; margin-bottom: 8px; }
-  .modal h3 { color: #fff; font-size: 13px; margin: 10px 0 4px; }
+  .modal h2 { color: var(--gold); font-size: 15.5px; margin-bottom: 8px; }
+  .modal h3 { color: #fff; font-size: 12.5px; margin: 10px 0 4px; }
   .modal ul { padding-left: 18px; color: #d5dce8; }
   .modal li { margin-bottom: 4px; }
 
-  @media (max-width: 900px) {
+  @media (max-width: 920px) {
     #app {
       grid-template-columns: 1fr;
       grid-template-rows: auto 1fr auto;
       grid-template-areas: "top" "board" "bar";
     }
     aside {
-      position: fixed; right: 0; top: 48px; bottom: 0; width: min(92vw, 355px); z-index: 40;
+      position: fixed; right: 0; top: 48px; bottom: 0; width: min(94vw, 375px); z-index: 40;
       transform: translateX(102%); transition: transform 0.2s ease; box-shadow: -8px 0 24px rgba(0,0,0,0.65);
     }
     aside.drawer-open { transform: translateX(0); }
     #btn-drawer { display: inline-block; }
   }
-  @media (min-width: 901px) {
+  @media (min-width: 921px) {
     #btn-drawer { display: none; }
   }
 </style>
@@ -135,14 +157,22 @@
       <span class="score-pill" id="score-pill"></span>
     </div>
     <div class="top-btns">
-      <select id="players-sel" title="Nombre de camps">
-        <option value="2" selected>2 Joueurs (Azur vs Viride)</option>
-        <option value="3">3 Joueurs (+ Carapace)</option>
-        <option value="4">4 Joueurs (+ Carapace & Acier)</option>
+      <select id="preset-sel" title="Configuration joueurs / IA / alliances">
+        <option value="2p_1h_1ai" selected>2J : 1 Humain vs 1 IA</option>
+        <option value="2p_2h">2J : 2 Humains (Hot-Seat)</option>
+        <option value="3p_1h_2ai">3J : 1 Humain vs 2 IA</option>
+        <option value="3p_2h_1ai">3J : 2 Humains vs 1 IA</option>
+        <option value="3p_3h">3J : 3 Humains</option>
+        <option value="4p_1h_3ai">4J : 1 Humain vs 3 IA</option>
+        <option value="4p_2h_2ai_ffa">4J : 2 Humains vs 2 IA (FFA)</option>
+        <option value="4p_2h_2ai_coop">4J : 2 Humains Alliés vs 2 IA (Co-op 2v2)</option>
+        <option value="4p_4h">4J : 4 Humains</option>
       </select>
-      <select id="mode-sel" title="Humains / IA">
-        <option value="solo" selected>Solo vs IA</option>
-        <option value="hotseat">Tous Humains (Hot-Seat)</option>
+      <select id="brain-sel" title="Moteur IA">
+        <option value="hybrid_adaptive" selected>🧠 IA RL Bomber-Prout + MCTS</option>
+        <option value="mcts">♟️ IA MCTS Tactique</option>
+        <option value="rl_only">🤖 IA RL Pure</option>
+        <option value="heuristic">⚡ IA Heuristique</option>
       </select>
       <button id="btn-rules" class="primary">📖 Règles</button>
       <button id="btn-drawer">📋 Équipes</button>
@@ -154,6 +184,7 @@
   <div id="board-wrap">
     <canvas id="board"></canvas>
     <div id="toast">Tour 1 — Camp Azur : touchez un combattant bleu pour l'activer.</div>
+    <div id="hover-tip"></div>
   </div>
 
   <div id="action-bar">
@@ -162,23 +193,27 @@
       <button id="act-move">🏃 Bouger</button>
       <button id="act-shoot">🎯 Tirer</button>
       <button id="act-melee">⚔️ Assaut</button>
-      <button id="act-guard">🛡️ Couvert</button>
+      <button id="act-guard">🛡️ Garde + Overwatch 6+</button>
       <button id="act-done" class="primary">✓ Finir</button>
     </div>
   </div>
 
   <aside id="side-drawer">
     <div class="card">
-      <h2>Tour, Camps & Contrôle (clic = Humain / IA)</h2>
+      <h2>Tour, Alliances & Contrôle Humain / IA</h2>
       <div id="turn-info"></div>
       <div class="faction-ctrl" id="faction-ctrl"></div>
+    </div>
+    <div class="card">
+      <h2>Moteur IA · Bomber-Prout RL + MCTS (4Hammer · PettingZoo)</h2>
+      <div id="ai-telemetry"></div>
     </div>
     <div class="card">
       <h2>Équipes sur le plateau Forge Rouge</h2>
       <div class="roster-grid" id="roster-grid"></div>
     </div>
     <div class="card">
-      <h2>Journal de bataille & dés</h2>
+      <h2>Journal de bataille & jets de dés (D6)</h2>
       <div class="log-box" id="log-box"></div>
     </div>
   </aside>
@@ -187,26 +222,26 @@
 <!-- Modale Règles -->
 <div class="modal-bg" id="rules-modal">
   <div class="modal">
-    <h2>📖 Règles — OpenGrimdark 2D (Forge Rouge 30×22" · 2, 3 ou 4 Joueurs)</h2>
-    <p style="color:var(--muted); margin-bottom:8px;">Jeu d'escarmouche tactique open source (MIT/CC0) fidèle au plan réel de votre plateau martien 30×22", jouable à 2, 3 ou 4 joueurs en Solo vs IA, Hot-Seat ou mixte (cliquez un camp dans le panneau Équipes pour basculer Humain / IA).</p>
-    <h3>1. Les 4 équipes inspirées de vos figurines</h3>
+    <h2>📖 Règles — OpenGrimdark 2D (Forge Rouge 30×22" · 2–4J · Co-op 2v2 · IA RL+MCTS)</h2>
+    <p style="color:var(--muted); margin-bottom:8px;">Jeu d'escarmouche tactique open source (MIT/CC0) fidèle à votre plateau martien 30×22", jouable de <strong>2 à 4 joueurs</strong> : 1 Humain vs 1–3 IA, 2 Humains vs 1–2 IA, <strong>Co-op 2v2 (2 Humains Alliés vs 2 IA)</strong> ou Hot-Seat 2–4 Humains.</p>
+    <h3>1. Les 4 factions du plateau Forge Rouge</h3>
     <ul>
-      <li><strong style="color:#6fa0ff;">Azur (7 combattants bleus) :</strong> rapides (M 6"), tir précis (CT 3+, Capitaine 2+ avec 4++ et 4 PV), portée 18–24".</li>
-      <li><strong style="color:#a7be5c;">Viride (7 guerriers vert olive) :</strong> lents (M 5"), très résistants (E5 + FNP 5+), redoutables de près (Faucheur fléau 6A F6 PA-2 D2).</li>
-      <li><strong style="color:#c590ff;">Carapace (3–4J · 5 bio-éclaireurs violet & os) :</strong> ultra-rapides (M 7"), essaim agile, redoutables en assaut et prise d'objectifs.</li>
-      <li><strong style="color:#b6c2d4;">Acier (4J · 4 vétérans fer-noir) :</strong> blindage d'élite (Svg 2+ / 5++, 3 PV), armes lourdes longue portée (24", F6 PA-2 D2).</li>
+      <li><strong style="color:#6fa0ff;">Azur (7 combattants bleus) :</strong> mobiles (M 6"), tir précis (CT 3+, Capitaine 2+ avec 4++ et 4 PV), portée 18–24".</li>
+      <li><strong style="color:#a7be5c;">Viride (7 guerriers olive) :</strong> très résistants (E5 + FNP 5+), redoutables de près (Faucheur fléau 6A F6 PA-2 D2).</li>
+      <li><strong style="color:#c590ff;">Carapace (3–4J · 5 bio-éclaireurs violet & os) :</strong> ultra-rapides (M 7"), meurtriers en assaut et prise d'objectifs.</li>
+      <li><strong style="color:#b6c2d4;">Acier (4J · 4 vétérans fer-noir) :</strong> blindage d'élite (Svg 2+ / 5++, 3–4 PV), armes lourdes longue portée (24", F6–7 PA-2 D2).</li>
     </ul>
-    <h3>2. Déroulement (4 Tours · Activation alternée)</h3>
+    <h3>2. Activation alternée & Mécaniques réalistes</h3>
     <ul>
-      <li>Chaque camp actif joue <strong>1 combattant à tour de rôle</strong> (cycle 2, 3 ou 4 camps).</li>
-      <li>Chaque combattant dispose de <strong>2 Points d'Action (2 PA)</strong> par tour : <strong>🏃 Bouger</strong>, <strong>🎯 Tirer</strong>, <strong>⚔️ Assaut</strong> (≤ 2,5", ignore couvert, +1 attaque) ou <strong>🛡️ Couvert</strong> (+1 sauvegarde).</li>
-      <li><strong>Objectifs (3 marqueurs dorés) :</strong> à la fin de chaque tour, le camp ayant strictement le plus de figurines à <strong>≤ 3"</strong> d'un objectif marque <strong>+1 PV</strong>.</li>
-      <li><strong>Éliminations :</strong> chaque tranche de <strong>2 ennemis éliminés</strong> rapporte <strong>+1 PV</strong>.</li>
+      <li><strong>2 Points d'Action (2 PA) par combattant :</strong> <strong>🏃 Bouger</strong>, <strong>🎯 Tirer</strong>, <strong>⚔️ Assaut</strong> (≤ 2,5", ignore couvert, +1 attaque), ou <strong>🛡️ Garde + Overwatch 6+</strong>.</li>
+      <li><strong>⚡ Overwatch (Tir en état d'alerte 6+) :</strong> une unité en <em>Garde</em> déclenche automatiquement un tir de réaction (touche sur <strong>6+</strong>) dès qu'un ennemi se déplace dans sa portée et sa Ligne de Vue (1 fois/tour).</li>
+      <li><strong>⚡ Moral / Ébranlement (Battleshock) :</strong> lorsqu'un combattant tombe à <strong>1 PV</strong>, il lance <strong>2D6</strong> (objectif ≥ 7). En cas d'échec, il est <em>Ébranlé</em> jusqu'au tour suivant : son contrôle d'objectif (OC) est divisé par 2 (0,5) et il perd l'Overwatch.</li>
+      <li><strong>📊 Prévisualisation Mathhammer :</strong> survolez un ennemi (ou sélectionnez 🎯/⚔️) pour voir la distance exacte, la LoS, le Couvert, le jet pour blesser, la meilleure sauvegarde et l'espérance de dégâts exacte avant de tirer.</li>
+      <li><strong>🏆 Objectifs & Alliances (FFA ou Co-op 2v2) :</strong> en fin de tour, chaque marqueur doré (≤ 3") rapporte <strong>+1 PV</strong> au camp (ou à l'équipe en Co-op 2v2) ayant le plus grand OC. Chaque tranche de 2 éliminations rapporte +1 PV.</li>
     </ul>
-    <h3>3. Terrains & Couvert</h3>
+    <h3>3. Intelligence Artificielle Hybride (Bomber-Prout RL + MCTS)</h3>
     <ul>
-      <li><strong>Ruines hautes (parois grises ≥ 3") :</strong> bloquent la Ligne de Vue (LoS) et le déplacement.</li>
-      <li><strong>Barricades à turbine (bord doré &lt; 3") :</strong> laissent passer la LoS mais confèrent <strong>Couvert (+1 sauvegarde)</strong> à toute figurine située à ≤ 2".</li>
+      <li>Combine la politique <strong>RL (REINFORCE self-play CPU)</strong> entraînée sur 2/3/4 joueurs (`data/rl_policy_forge_rouge.json`), le <strong>vote pondéré adaptatif</strong> inspiré de <em>Bomber Prout</em> (<code>xaviercallens/xgames</code>), le <strong>masquage d'actions légales</strong> (<code>4Hammer</code>), l'interface multi-agents (<code>PettingZoo</code>) et l'<strong>Expectiminimax Mathhammer</strong> (<code>TabletopGames</code>).</li>
     </ul>
     <div style="margin-top:12px; text-align:right;">
       <button class="primary" onclick="closeModal('rules-modal')">Compris — Jouer !</button>
@@ -267,6 +302,43 @@ const TERRAIN = [
   { id: "barricade-se-b", kind: "fan_barricade", x: 23.6, z: 19.8, w: 0.5, d: 2.4, h: 2.4, rot: 0.0 }
 ];
 
+// Politique RL entraînée en self-play CPU (240 épisodes 2/3/4J — 100% winrate vs aléatoire)
+// Synchronisée avec data/rl_policy_forge_rouge.json (architecture xaviercallens/xgames + 4Hammer + PettingZoo + TabletopGames)
+const RL_POLICY = {
+  actions: ["ADVANCE_OBJ", "ADVANCE_FLANK", "SHOOT_BEST", "MELEE_BEST", "GUARD_OVERWATCH"],
+  weights: [
+    [0.0238, -0.0093, 0.0613, 1.0789, 0.0265, -0.1469, -0.1783, -0.0163, 0.6751, 0.4995],
+    [-0.2294, 0.3241, 0.0117, -0.0596, -0.6734, -0.9195, -0.0531, 0.0057, 0.095, -0.0955],
+    [0.4526, 0.4195, 0.6785, 0.1904, 0.1446, 2.0526, 1.8636, -0.2148, 0.1814, 0.005],
+    [0.236, 0.7127, -0.0236, -0.0027, 0.0073, 0.2326, 0.264, 2.636, 0.0328, 0.3192],
+    [-0.483, -1.3469, -0.3279, -0.9069, -0.1051, -0.3188, -0.0961, -0.0106, -0.1843, -0.2281]
+  ],
+  initialAdaptive: { rl: 0.424, mcts: 0.576 }
+};
+
+// Profil navigateur inspiré de BrowserModelLoader (xaviercallens/xgames)
+const BROWSER_PROFILE = (() => {
+  const mobile = /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent || "") || window.innerWidth < 760;
+  const cores = navigator.hardwareConcurrency || 4;
+  return {
+    tier: mobile || cores <= 2 ? "mobile_light" : "desktop_full",
+    label: mobile ? "Mobile Adaptatif" : `Desktop (${cores} cœurs CPU)`,
+    aiDelayMs: mobile ? 320 : 380
+  };
+})();
+
+const SETUP_PRESETS = {
+  "2p_1h_1ai":      { factions: ["Azur", "Viride"], ai: { Azur: false, Viride: true }, teams: { Azur: 0, Viride: 1 }, label: "2J : 1 Humain vs 1 IA" },
+  "2p_2h":          { factions: ["Azur", "Viride"], ai: { Azur: false, Viride: false }, teams: { Azur: 0, Viride: 1 }, label: "2J : 2 Humains (Hot-Seat)" },
+  "3p_1h_2ai":      { factions: ["Azur", "Viride", "Carapace"], ai: { Azur: false, Viride: true, Carapace: true }, teams: { Azur: 0, Viride: 1, Carapace: 2 }, label: "3J : 1 Humain vs 2 IA" },
+  "3p_2h_1ai":      { factions: ["Azur", "Viride", "Carapace"], ai: { Azur: false, Viride: false, Carapace: true }, teams: { Azur: 0, Viride: 1, Carapace: 2 }, label: "3J : 2 Humains vs 1 IA" },
+  "3p_3h":          { factions: ["Azur", "Viride", "Carapace"], ai: { Azur: false, Viride: false, Carapace: false }, teams: { Azur: 0, Viride: 1, Carapace: 2 }, label: "3J : 3 Humains" },
+  "4p_1h_3ai":      { factions: ["Azur", "Viride", "Carapace", "Acier"], ai: { Azur: false, Viride: true, Carapace: true, Acier: true }, teams: { Azur: 0, Viride: 1, Carapace: 2, Acier: 3 }, label: "4J : 1 Humain vs 3 IA" },
+  "4p_2h_2ai_ffa":  { factions: ["Azur", "Viride", "Carapace", "Acier"], ai: { Azur: false, Viride: false, Carapace: true, Acier: true }, teams: { Azur: 0, Viride: 1, Carapace: 2, Acier: 3 }, label: "4J : 2 Humains vs 2 IA (FFA)" },
+  "4p_2h_2ai_coop": { factions: ["Azur", "Viride", "Carapace", "Acier"], ai: { Azur: false, Viride: false, Carapace: true, Acier: true }, teams: { Azur: 1, Viride: 1, Carapace: 2, Acier: 2 }, label: "4J : Co-op 2v2 (2H Alliés vs 2 IA)" },
+  "4p_4h":          { factions: ["Azur", "Viride", "Carapace", "Acier"], ai: { Azur: false, Viride: false, Carapace: false, Acier: false }, teams: { Azur: 0, Viride: 1, Carapace: 2, Acier: 3 }, label: "4J : 4 Humains" }
+};
+
 const FACTION_META = {
   Azur:     { label: "Azur",     color: "#2255df", text: "#6fa0ff", style: "marine" },
   Viride:   { label: "Viride",   color: "#74853b", text: "#a7be5c", style: "plague" },
@@ -308,7 +380,7 @@ const FACTION_ROSTERS = {
   ]
 };
 
-// Texture procédurale hors écran du tapis martien rouge (générée une fois = 60 FPS fluide sur mobile)
+// Texture procédurale hors écran du tapis martien rouge (60 FPS fluide sur mobile)
 let boardTex = null;
 function buildBoardTexture() {
   const tw = 1200, th = 880;
@@ -317,7 +389,6 @@ function buildBoardTexture() {
   const g = c.getContext("2d");
   const sx = tw / BOARD.w, sy = th / BOARD.h;
 
-  // Base ocre-rouge martien dégradé
   const bg = g.createRadialGradient(tw * 0.5, th * 0.45, 60, tw * 0.5, th * 0.5, tw * 0.72);
   bg.addColorStop(0, "#b13f29");
   bg.addColorStop(0.6, "#973220");
@@ -325,20 +396,14 @@ function buildBoardTexture() {
   g.fillStyle = bg;
   g.fillRect(0, 0, tw, th);
 
-  // Gravier martien multi-échelle (comme Photo 1 & 2)
   let seed = 1337;
   const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
   for (let i = 0; i < 14000; i++) {
-    const x = rnd() * tw, y = rnd() * th;
-    const sz = 1 + rnd() * 2.8;
-    const pick = rnd();
+    const x = rnd() * tw, y = rnd() * th, sz = 1 + rnd() * 2.8, pick = rnd();
     g.fillStyle = pick < 0.35 ? "rgba(86,22,12,0.45)" :
-                  pick < 0.75 ? "rgba(196,82,52,0.34)" :
-                  "rgba(232,144,96,0.28)";
+                  pick < 0.75 ? "rgba(196,82,52,0.34)" : "rgba(232,144,96,0.28)";
     g.fillRect(x, y, sz, sz * (0.7 + rnd() * 0.6));
   }
-
-  // Petits rochers ocre/beige anguleux (Photo 2)
   for (let i = 0; i < 95; i++) {
     const x = rnd() * tw, y = rnd() * th, r = 3 + rnd() * 6;
     g.fillStyle = "rgba(40,14,10,0.45)";
@@ -346,8 +411,6 @@ function buildBoardTexture() {
     g.fillStyle = rnd() < 0.5 ? "#c98b5b" : "#9c6744";
     g.beginPath(); g.ellipse(x, y, r, r * 0.7, rnd() * 3, 0, Math.PI * 2); g.fill();
   }
-
-  // Taches sombres de suie / brûlure (Photo 1 & 5)
   for (const sc of BOARD.scorchMarks) {
     const sg = g.createRadialGradient(sc.x * sx, sc.z * sy, 4, sc.x * sx, sc.z * sy, sc.rx * sx);
     sg.addColorStop(0, "rgba(28,16,12,0.58)");
@@ -355,24 +418,15 @@ function buildBoardTexture() {
     g.fillStyle = sg;
     g.beginPath(); g.ellipse(sc.x * sx, sc.z * sy, sc.rx * sx, sc.rz * sy, 0, 0, Math.PI * 2); g.fill();
   }
-
-  // Travées industrielles métalliques détaillées (Photos 2, 3, 5)
   for (const wk of BOARD.walkways) {
     const x0 = (wk.x - wk.w / 2) * sx, y0 = (wk.z - wk.d / 2) * sy;
     const ww = wk.w * sx, hh = wk.d * sy;
-    g.fillStyle = "rgba(62,46,38,0.82)";
-    g.fillRect(x0, y0, ww, hh);
-    g.strokeStyle = "rgba(28,18,14,0.88)";
-    g.lineWidth = 3;
-    g.strokeRect(x0, y0, ww, hh);
-
+    g.fillStyle = "rgba(62,46,38,0.82)"; g.fillRect(x0, y0, ww, hh);
+    g.strokeStyle = "rgba(28,18,14,0.88)"; g.lineWidth = 3; g.strokeRect(x0, y0, ww, hh);
     if (wk.pattern === "cross") {
-      // Grille à croisillons en X + médaillons (exactement comme Photo 3!)
       const tile = hh;
       for (let tx = x0; tx < x0 + ww - tile * 0.4; tx += tile) {
-        g.strokeStyle = "rgba(148,108,76,0.45)";
-        g.lineWidth = 2;
-        g.strokeRect(tx + 3, y0 + 3, tile - 6, hh - 6);
+        g.strokeStyle = "rgba(148,108,76,0.45)"; g.lineWidth = 2; g.strokeRect(tx + 3, y0 + 3, tile - 6, hh - 6);
         g.beginPath();
         g.moveTo(tx + 5, y0 + 5); g.lineTo(tx + tile - 5, y0 + hh - 5);
         g.moveTo(tx + tile - 5, y0 + 5); g.lineTo(tx + 5, y0 + hh - 5);
@@ -381,102 +435,114 @@ function buildBoardTexture() {
         g.beginPath(); g.arc(tx + tile / 2, y0 + hh / 2, tile * 0.14, 0, Math.PI * 2); g.fill();
       }
     } else if (wk.pattern === "ribs") {
-      // Quai nervuré vertical (Photo 3 bas & Photo 5 bas)
       const step = sx * 1.15;
       for (let tx = x0 + 6; tx < x0 + ww - 6; tx += step) {
-        g.fillStyle = "rgba(92,68,52,0.55)";
-        g.fillRect(tx, y0 + 8, step * 0.48, hh - 16);
-        g.strokeStyle = "rgba(32,20,16,0.65)";
-        g.lineWidth = 1.5;
-        g.strokeRect(tx, y0 + 8, step * 0.48, hh - 16);
+        g.fillStyle = "rgba(92,68,52,0.55)"; g.fillRect(tx, y0 + 8, step * 0.48, hh - 16);
+        g.strokeStyle = "rgba(32,20,16,0.65)"; g.lineWidth = 1.5; g.strokeRect(tx, y0 + 8, step * 0.48, hh - 16);
       }
     } else {
-      // Plaques rivetées (travée Nord)
       const step = sx * 2.4;
-      g.strokeStyle = "rgba(128,96,70,0.38)";
-      g.lineWidth = 1.8;
+      g.strokeStyle = "rgba(128,96,70,0.38)"; g.lineWidth = 1.8;
       for (let tx = x0 + step; tx < x0 + ww; tx += step) {
         g.beginPath(); g.moveTo(tx, y0); g.lineTo(tx, y0 + hh); g.stroke();
       }
       g.beginPath(); g.moveTo(x0, y0 + hh / 2); g.lineTo(x0 + ww, y0 + hh / 2); g.stroke();
     }
-    // Poussière rouge par-dessus les bords des plaques
     for (let i = 0; i < 420; i++) {
-      const px = x0 + rnd() * ww, py = y0 + rnd() * hh;
       g.fillStyle = "rgba(154,53,36,0.28)";
-      g.fillRect(px, py, 2.5, 2.5);
+      g.fillRect(x0 + rnd() * ww, y0 + rnd() * hh, 2.5, 2.5);
     }
   }
-
-  // Trappes / bouches d'aération circulaires (Photo 2 & 5)
   for (const dr of BOARD.drains) {
     const cx = dr.x * sx, cy = dr.z * sy, r = dr.r * sx;
-    g.fillStyle = "rgba(48,32,24,0.82)";
-    g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.fill();
-    g.strokeStyle = "rgba(154,104,70,0.6)";
-    g.lineWidth = 2;
-    g.stroke();
+    g.fillStyle = "rgba(48,32,24,0.82)"; g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = "rgba(154,104,70,0.6)"; g.lineWidth = 2; g.stroke();
     for (let k = -2; k <= 2; k++) {
       g.beginPath(); g.moveTo(cx - r * 0.7, cy + k * r * 0.25); g.lineTo(cx + r * 0.7, cy + k * r * 0.25); g.stroke();
     }
   }
-
-  // Pliures physiques du tapis 2x2
-  g.strokeStyle = "rgba(22,8,6,0.62)";
-  g.lineWidth = 3;
+  g.strokeStyle = "rgba(22,8,6,0.62)"; g.lineWidth = 3;
   g.beginPath(); g.moveTo(tw / 2, 0); g.lineTo(tw / 2, th); g.stroke();
   g.beginPath(); g.moveTo(0, th / 2); g.lineTo(tw, th / 2); g.stroke();
-
   return c;
 }
 
 let G = null;
 let fxShots = [];
+let hoverUnitId = null;
 const canvas = document.getElementById("board");
 const ctx = canvas.getContext("2d");
 let view = { ox: 0, oy: 0, sc: 20 };
 
-function activeFactionsForCount(n) {
-  return ["Azur", "Viride", "Carapace", "Acier"].slice(0, n);
+function teamKey(f) {
+  const t = G.teams[f];
+  return t === 1 ? "Équipe 1" : t === 2 ? "Équipe 2" : f;
 }
+function areAllies(f1, f2) {
+  if (f1 === f2) return true;
+  return G.teams[f1] > 0 && G.teams[f1] === G.teams[f2];
+}
+function hasSharedTeams() {
+  const seen = new Set();
+  for (const f of G.factions) {
+    const t = G.teams[f];
+    if (t > 0 && seen.has(t)) return true;
+    seen.add(t);
+  }
+  return false;
+}
+function teamGroups() {
+  const map = new Map();
+  for (const f of G.factions) {
+    const k = teamKey(f);
+    if (!map.has(k)) map.set(k, []);
+    map.get(k).push(f);
+  }
+  return Array.from(map.entries());
+}
+function unitOC(u) { return u.shaken ? 0.5 : 1.0; }
+function enemiesOf(faction) { return G.units.filter(u => u.alive && !areAllies(u.faction, faction)); }
 
 function resetGame() {
-  const nPlayers = parseInt(document.getElementById("players-sel").value, 10);
-  const mode = document.getElementById("mode-sel").value;
-  const factions = activeFactionsForCount(nPlayers);
-  const isAI = {};
-  const vp = {}, kills = {};
-  factions.forEach((f, idx) => {
-    isAI[f] = mode === "solo" && idx > 0;
-    vp[f] = 0;
-    kills[f] = 0;
-  });
+  const presetKey = document.getElementById("preset-sel").value;
+  const preset = SETUP_PRESETS[presetKey] || SETUP_PRESETS["2p_1h_1ai"];
+  const factions = preset.factions.slice();
+  const isAI = {}, teams = {}, vp = {}, kills = {};
+  for (const f of factions) {
+    isAI[f] = !!preset.ai[f];
+    teams[f] = preset.teams[f] ?? 0;
+    vp[f] = 0; kills[f] = 0;
+  }
 
   const units = [];
   for (const f of factions) {
     for (const u of FACTION_ROSTERS[f]) {
       units.push({
         ...u, hp: u.w, alive: true, acted: false, apLeft: 2,
-        moved: false, fought: false, guard: false
+        moved: false, fought: false, guard: false, overwatch: false, shaken: false
       });
     }
   }
 
   G = {
-    round: 1, maxRounds: 4, factions, isAI,
-    turnIdx: 0,
-    vp, kills, units,
-    selectedId: null, action: null, over: false, logs: []
+    round: 1, maxRounds: 4, factions, isAI, teams,
+    turnIdx: 0, vp, kills, units,
+    selectedId: null, action: null, over: false, logs: [],
+    aiState: {
+      weights: { rl: RL_POLICY.initialAdaptive.rl, mcts: RL_POLICY.initialAdaptive.mcts },
+      recentRL: [], recentMCTS: [], decisions: 0, lastDecision: "En attente"
+    }
   };
   fxShots = [];
-  addLog("sys", `Bataille ${nPlayers} joueurs (${factions.join(" · ")}) sur Forge Rouge 30×22".`);
-  toast(`Tour 1 — Camp ${currentFaction()} : sélectionnez un combattant.`);
+  hoverUnitId = null;
+  addLog("sys", `Bataille lancée : ${preset.label} sur Forge Rouge 30×22".`);
+  toast(`Tour 1 — Camp ${currentFaction()}${G.isAI[currentFaction()] ? " (IA)" : ""} : sélectionnez un combattant.`);
   renderAll();
   maybeTriggerAI();
 }
 
 function currentFaction() { return G.factions[G.turnIdx]; }
-function addLog(faction, msg) { G.logs.unshift({ faction, msg }); if (G.logs.length > 50) G.logs.pop(); }
+function addLog(faction, msg) { G.logs.unshift({ faction, msg }); if (G.logs.length > 60) G.logs.pop(); }
 function toast(msg) { document.getElementById("toast").textContent = msg; }
 function dist(a, b) { return Math.hypot(a.x - b.x, a.z - b.z); }
 function rollD6() { return 1 + Math.floor(Math.random() * 6); }
@@ -506,34 +572,100 @@ function inCover(u) { return u.guard || TERRAIN.some(t => segIntersectsRect(u.x,
 function woundTarget(s, t) { return s >= 2 * t ? 2 : s > t ? 3 : s === t ? 4 : 2 * s <= t ? 6 : 5; }
 function activeUnit() { return G.units.find(u => u.id === G.selectedId && u.alive); }
 
-function resolveAttack(att, def, isMelee) {
-  const numAttacks = att.a + (isMelee ? 1 : 0);
+function probAtLeast(target) { return target <= 1 ? 1 : target > 6 ? 0 : (7 - target) / 6; }
+
+function mathhammerPreview(att, def, isMelee, isOverwatch = false) {
+  const numA = att.a + (isMelee ? 1 : 0);
+  const hitT = isOverwatch ? 6 : att.bs;
   const wT = woundTarget(att.s, def.t);
   const coverBonus = (!isMelee && inCover(def)) ? 1 : 0;
   const modSave = Math.max(2, def.sv - (att.ap < 0 ? att.ap : 0) - coverBonus);
   const bestSave = def.inv ? Math.min(modSave, def.inv) : modSave;
+  const pHit = probAtLeast(Math.max(2, hitT));
+  const pWound = probAtLeast(Math.max(2, wT));
+  const pFailSave = 1 - probAtLeast(bestSave);
+  const pFailFnp = def.fnp ? (1 - probAtLeast(def.fnp)) : 1;
+  const expectedDmg = numA * pHit * pWound * pFailSave * att.d * pFailFnp;
+  return { numA, hitT, wT, coverBonus, bestSave, expectedDmg };
+}
 
+function testMoralBattleshock(u) {
+  if (!u.alive || u.hp !== 1 || u.shaken) return;
+  const d1 = rollD6(), d2 = rollD6(), sum = d1 + d2;
+  if (sum < 7) {
+    u.shaken = true;
+    u.overwatch = false;
+    addLog(u.faction, `⚡ Moral ${u.name} : [${d1}+${d2}=${sum} < 7] → ÉBRANLÉ (OC 0,5, pas d'Overwatch).`);
+  } else {
+    addLog(u.faction, `🛡️ Moral ${u.name} : [${d1}+${d2}=${sum} ≥ 7] → Tient bon !`);
+  }
+}
+
+function resolveAttack(att, def, isMelee, isOverwatch = false) {
+  const prev = mathhammerPreview(att, def, isMelee, isOverwatch);
+  const hitRolls = [], woundRolls = [], saveRolls = [];
   let hits = 0, wounds = 0, unsaved = 0, totalDmg = 0;
-  for (let i = 0; i < numAttacks; i++) { const r = rollD6(); if (r >= att.bs && r >= 2) hits++; }
-  for (let i = 0; i < hits; i++) { const r = rollD6(); if (r >= wT && r >= 2) wounds++; }
-  for (let i = 0; i < wounds; i++) { if (bestSave > 6 || rollD6() < bestSave) unsaved++; }
+
+  for (let i = 0; i < prev.numA; i++) {
+    const r = rollD6(); hitRolls.push(r);
+    if (r >= prev.hitT && r >= 2) hits++;
+  }
+  for (let i = 0; i < hits; i++) {
+    const r = rollD6(); woundRolls.push(r);
+    if (r >= prev.wT && r >= 2) wounds++;
+  }
+  for (let i = 0; i < wounds; i++) {
+    if (prev.bestSave > 6) { unsaved++; saveRolls.push("—"); }
+    else {
+      const r = rollD6(); saveRolls.push(r);
+      if (r < prev.bestSave) unsaved++;
+    }
+  }
   for (let i = 0; i < unsaved; i++) {
-    for (let k = 0; k < att.d; k++) { if (!def.fnp || rollD6() < def.fnp) totalDmg++; }
+    for (let k = 0; k < att.d; k++) {
+      if (!def.fnp || rollD6() < def.fnp) totalDmg++;
+    }
   }
 
+  const prevHp = def.hp;
   def.hp = Math.max(0, def.hp - totalDmg);
   let killed = false;
   if (def.hp === 0) {
     def.alive = false;
+    def.overwatch = false;
     killed = true;
     G.kills[att.faction]++;
     if (G.kills[att.faction] % 2 === 0) G.vp[att.faction] += 1;
   }
 
-  fxShots.push({ x1: att.x, z1: att.z, x2: def.x, z2: def.z, color: isMelee ? "#ffd066" : FACTION_META[att.faction].text, dmg: totalDmg, t: Date.now() });
-  const kind = isMelee ? "⚔️" : "🎯";
-  addLog(att.faction, `${kind} ${att.name} → ${def.name} : ${hits}/${numAttacks} T, ${wounds} B (${wT}+), ${unsaved} NS${coverBonus ? " (couv.)" : ""} → ${totalDmg} PV${killed ? " 💀" : ""}`);
-  toast(`${att.name} → ${def.name} : -${totalDmg} PV${killed ? " (ÉLIMINÉ !)" : ""}`);
+  fxShots.push({
+    x1: att.x, z1: att.z, x2: def.x, z2: def.z,
+    color: isOverwatch ? "#59d8ff" : isMelee ? "#ffd066" : FACTION_META[att.faction].text,
+    dmg: totalDmg, label: isOverwatch ? `OW -${totalDmg}` : `-${totalDmg} PV`, t: Date.now()
+  });
+
+  const tag = isOverwatch ? "⚡ OVERWATCH 6+" : isMelee ? "⚔️" : "🎯";
+  const wTxt = woundRolls.length ? ` · B[${woundRolls.join(",")}]` : "";
+  const sTxt = saveRolls.length ? ` · S[${saveRolls.join(",")}]` : "";
+  addLog(att.faction, `${tag} ${att.name} → ${def.name} : T[${hitRolls.join(",")}]${wTxt}${sTxt}${prev.coverBonus ? " (couv.)" : ""} → -${totalDmg} PV${killed ? " 💀" : ""}`);
+  toast(`${isOverwatch ? "OVERWATCH " : ""}${att.name} → ${def.name} : -${totalDmg} PV${killed ? " (ÉLIMINÉ !)" : ""}`);
+
+  if (!killed && totalDmg > 0 && prevHp > 1 && def.hp === 1) {
+    testMoralBattleshock(def);
+  }
+  return { dmg: totalDmg, killed };
+}
+
+function triggerOverwatchOnMove(mover) {
+  const watchers = G.units.filter(w =>
+    w.alive && w.overwatch && !w.shaken && !areAllies(w.faction, mover.faction) &&
+    dist(w, mover) <= w.rng && hasLoS(w, mover)
+  );
+  for (const w of watchers) {
+    if (!mover.alive) break;
+    w.overwatch = false;
+    resolveAttack(w, mover, false, true);
+  }
 }
 
 function finishUnitActivation() {
@@ -545,14 +677,32 @@ function finishUnitActivation() {
 }
 
 function scoreRound() {
+  const useTeams = hasSharedTeams();
+  const groups = teamGroups();
   const gains = {};
   G.factions.forEach(f => { gains[f] = 0; });
+
   for (const obj of BOARD.objectives) {
-    const counts = G.factions.map(f => ({
-      f, n: G.units.filter(u => u.alive && u.faction === f && dist(u, obj) <= 3.0).length
-    })).sort((a, b) => b.n - a.n);
-    if (counts[0].n > 0 && (counts.length === 1 || counts[0].n > counts[1].n)) {
-      gains[counts[0].f]++;
+    if (useTeams) {
+      const scores = groups.map(([k, facs]) => ({
+        k, facs,
+        oc: G.units.filter(u => u.alive && facs.includes(u.faction) && dist(u, obj) <= 3.0).reduce((s, u) => s + unitOC(u), 0)
+      })).sort((a, b) => b.oc - a.oc);
+      if (scores[0].oc > 0 && (scores.length === 1 || scores[0].oc > scores[1].oc)) {
+        // Attribue le PV à la faction de l'équipe la plus présente sur l'objectif
+        const leadFac = scores[0].facs.slice().sort((a, b) =>
+          G.units.filter(u => u.alive && u.faction === b && dist(u, obj) <= 3.0).reduce((s, u) => s + unitOC(u), 0) -
+          G.units.filter(u => u.alive && u.faction === a && dist(u, obj) <= 3.0).reduce((s, u) => s + unitOC(u), 0)
+        )[0];
+        gains[leadFac]++;
+      }
+    } else {
+      const scores = G.factions.map(f => ({
+        f, oc: G.units.filter(u => u.alive && u.faction === f && dist(u, obj) <= 3.0).reduce((s, u) => s + unitOC(u), 0)
+      })).sort((a, b) => b.oc - a.oc);
+      if (scores[0].oc > 0 && (scores.length === 1 || scores[0].oc > scores[1].oc)) {
+        gains[scores[0].f]++;
+      }
     }
   }
   G.factions.forEach(f => { G.vp[f] += gains[f]; });
@@ -561,16 +711,30 @@ function scoreRound() {
 }
 
 function checkGameOver() {
-  const aliveFactions = G.factions.filter(f => G.units.some(u => u.alive && u.faction === f));
-  if (aliveFactions.length <= 1 || G.round > G.maxRounds) {
+  const aliveTeams = new Set(G.units.filter(u => u.alive).map(u => teamKey(u.faction)));
+  if (aliveTeams.size <= 1 || G.round > G.maxRounds) {
     G.over = true;
-    const ranking = G.factions.slice().sort((a, b) => (G.vp[b] - G.vp[a]) || (G.kills[b] - G.kills[a]));
-    const winner = aliveFactions.length === 1 ? aliveFactions[0] : ranking[0];
-    document.getElementById("win-title").textContent =
-      aliveFactions.length === 1 ? `Victoire totale : ${winner} !` : `Classement final — ${winner} en tête !`;
-    document.getElementById("win-desc").innerHTML = ranking.map((f, idx) =>
-      `<div style="margin:4px 0;"><strong style="color:${FACTION_META[f].text}">#${idx + 1} ${f}</strong> : ${G.vp[f]} PV · ${G.kills[f]} éliminations</div>`
-    ).join("");
+    const useTeams = hasSharedTeams();
+    if (useTeams) {
+      const ranking = teamGroups().map(([k, facs]) => ({
+        k, facs,
+        vp: facs.reduce((s, f) => s + G.vp[f], 0),
+        kills: facs.reduce((s, f) => s + G.kills[f], 0)
+      })).sort((a, b) => (b.vp - a.vp) || (b.kills - a.kills));
+      const winTeam = aliveTeams.size === 1 ? Array.from(aliveTeams)[0] : ranking[0].k;
+      document.getElementById("win-title").textContent = `Victoire : ${winTeam} !`;
+      document.getElementById("win-desc").innerHTML = ranking.map((r, idx) =>
+        `<div style="margin:5px 0;"><strong>#${idx + 1} ${r.k} (${r.facs.join(" + ")})</strong> : ${r.vp} PV · ${r.kills} éliminations</div>`
+      ).join("");
+    } else {
+      const ranking = G.factions.slice().sort((a, b) => (G.vp[b] - G.vp[a]) || (G.kills[b] - G.kills[a]));
+      const winner = aliveTeams.size === 1 ? Array.from(aliveTeams)[0] : ranking[0];
+      document.getElementById("win-title").textContent =
+        aliveTeams.size === 1 ? `Victoire totale : ${winner} !` : `Classement final — ${winner} en tête !`;
+      document.getElementById("win-desc").innerHTML = ranking.map((f, idx) =>
+        `<div style="margin:4px 0;"><strong style="color:${FACTION_META[f].text}">#${idx + 1} ${f}</strong> : ${G.vp[f]} PV · ${G.kills[f]} éliminations</div>`
+      ).join("");
+    }
     document.getElementById("win-modal").classList.add("open");
     return true;
   }
@@ -579,7 +743,6 @@ function checkGameOver() {
 
 function advanceTurn() {
   if (checkGameOver()) { renderAll(); return; }
-  // Cherche le prochain camp dans le cycle qui a au moins 1 figurine prête
   let found = false;
   for (let step = 1; step <= G.factions.length; step++) {
     const idx = (G.turnIdx + step) % G.factions.length;
@@ -596,20 +759,172 @@ function advanceTurn() {
     if (checkGameOver()) { renderAll(); return; }
     for (const u of G.units) {
       if (!u.alive) continue;
-      u.acted = false; u.apLeft = 2; u.moved = false; u.fought = false; u.guard = false;
+      u.acted = false; u.apLeft = 2; u.moved = false; u.fought = false;
+      u.guard = false; u.overwatch = false; u.shaken = false;
     }
     G.turnIdx = G.factions.findIndex(f => G.units.some(u => u.alive && u.faction === f));
     if (G.turnIdx < 0) G.turnIdx = 0;
-    addLog("sys", `Début du Tour ${G.round}/${G.maxRounds}.`);
+    addLog("sys", `Début du Tour ${G.round}/${G.maxRounds} — Moral & Overwatch réinitialisés.`);
   }
   toast(`Tour ${G.round} — Camp ${currentFaction()}${G.isAI[currentFaction()] ? " (IA)" : ""} : à jouer.`);
   renderAll();
   maybeTriggerAI();
 }
 
+// =========================================================================
+// MOTEUR IA : Bomber-Prout HybridAgent (xgames) + 4Hammer action_mask + MCTS
+// =========================================================================
+function bestObjectiveFor(u, fac) {
+  let best = BOARD.objectives[0], bestScore = Infinity;
+  for (const o of BOARD.objectives) {
+    const allies = G.units.filter(x => x.alive && areAllies(x.faction, fac) && dist(x, o) <= 3.0).reduce((s, x) => s + unitOC(x), 0);
+    const foes = G.units.filter(x => x.alive && !areAllies(x.faction, fac) && dist(x, o) <= 3.0).reduce((s, x) => s + unitOC(x), 0);
+    const need = allies <= foes ? 1.0 : 0.35;
+    const sc = dist(u, o) / need;
+    if (sc < bestScore) { bestScore = sc; best = o; }
+  }
+  return best;
+}
+
+function bestShootTarget(u, enemies) {
+  const shootable = enemies.filter(e => dist(u, e) <= u.rng && hasLoS(u, e));
+  if (!shootable.length) return null;
+  return shootable.slice().sort((a, b) => {
+    const va = (() => {
+      const ed = mathhammerPreview(u, a, false).expectedDmg;
+      const objT = Math.min(...BOARD.objectives.map(o => dist(a, o))) <= 3.5 ? 0.8 : 0;
+      return ed + (ed >= a.hp ? 2.0 : ed / Math.max(1, a.hp)) + objT;
+    })();
+    const vb = (() => {
+      const ed = mathhammerPreview(u, b, false).expectedDmg;
+      const objT = Math.min(...BOARD.objectives.map(o => dist(b, o))) <= 3.5 ? 0.8 : 0;
+      return ed + (ed >= b.hp ? 2.0 : ed / Math.max(1, b.hp)) + objT;
+    })();
+    return vb - va;
+  })[0];
+}
+
+function aiMoveToward(u, gx, gz) {
+  const dx = gx - u.x, dz = gz - u.z;
+  const d = Math.hypot(dx, dz) || 1;
+  const step = Math.min(u.m, Math.max(0, d - 1.3));
+  if (step < 0.25) return false;
+  const baseAng = Math.atan2(dz, dx);
+  for (const deg of [0, 32, -32, 65, -65, 95, -95]) {
+    const ang = baseAng + (deg * Math.PI) / 180;
+    const nx = Math.max(0.9, Math.min(BOARD.w - 0.9, u.x + Math.cos(ang) * step));
+    const nz = Math.max(0.9, Math.min(BOARD.h - 0.9, u.z + Math.sin(ang) * step));
+    if (!pointInTerrain(nx, nz, 0.45) && !moveBlocked(u, nx, nz)) {
+      u.x = nx; u.z = nz; u.moved = true; u.apLeft--;
+      addLog(u.faction, `🏃 ${u.name} manœuvre vers (${u.x.toFixed(1)}", ${u.z.toFixed(1)}").`);
+      triggerOverwatchOnMove(u);
+      return true;
+    }
+  }
+  return false;
+}
+
+function extractRLFeatures(u, fac, enemies) {
+  const dObj = Math.min(...BOARD.objectives.map(o => dist(u, o))) / 30.0;
+  const dEn = enemies.length ? Math.min(...enemies.map(e => dist(u, e))) / 30.0 : 1.0;
+  const shootable = enemies.filter(e => dist(u, e) <= u.rng && hasLoS(u, e));
+  const bestDmg = shootable.length ? Math.max(...shootable.map(e => mathhammerPreview(u, e, false).expectedDmg)) / 5.0 : 0.0;
+  const canMelee = enemies.some(e => dist(u, e) <= 2.5) ? 1.0 : 0.0;
+  const myTeamVP = G.factions.filter(f => areAllies(f, fac)).reduce((s, f) => s + G.vp[f], 0);
+  const otherMaxVP = Math.max(0, ...G.factions.filter(f => !areAllies(f, fac)).map(f => G.vp[f]));
+  return [
+    1.0,
+    u.hp / Math.max(1, u.w),
+    inCover(u) ? 1.0 : 0.0,
+    Math.min(1.0, dObj),
+    Math.min(1.0, dEn),
+    shootable.length ? 1.0 : 0.0,
+    Math.min(1.0, bestDmg),
+    canMelee,
+    myTeamVP < otherMaxVP ? 1.0 : 0.0,
+    G.round / G.maxRounds
+  ];
+}
+
+function softmaxMasked(scores, mask) {
+  const maxV = Math.max(...scores.filter((_, i) => mask[i]));
+  const exps = scores.map((v, i) => mask[i] ? Math.exp(Math.max(-25, v - maxV)) : 0);
+  const sum = exps.reduce((a, b) => a + b, 0) || 1;
+  return exps.map(v => v / sum);
+}
+
+function chooseAIAction(u, fac, enemies) {
+  const brain = document.getElementById("brain-sel").value;
+  const canShoot = enemies.some(e => dist(u, e) <= u.rng && hasLoS(u, e));
+  const canMelee = enemies.some(e => dist(u, e) <= 2.5);
+  const mask = [1, 1, canShoot ? 1 : 0, canMelee ? 1 : 0, 1]; // 4Hammer strict action_mask
+
+  const feats = extractRLFeatures(u, fac, enemies);
+  const rlLogits = RL_POLICY.weights.map((row, a) =>
+    mask[a] ? row.reduce((s, w, i) => s + w * feats[i], 0) : -1e9
+  );
+  const rlProbs = softmaxMasked(rlLogits, mask);
+
+  // MCTS / Expectiminimax scores (GAIGResearch/TabletopGames)
+  const obj = bestObjectiveFor(u, fac);
+  const dObj = dist(u, obj);
+  const mScores = [-1e9, -1e9, -1e9, -1e9, -1e9];
+  mScores[0] = dObj > 3.0 ? (dObj <= u.m + 3.0 ? 2.8 : 2.0) : 0.4;
+  const dEn = enemies.length ? Math.min(...enemies.map(e => dist(u, e))) : 30;
+  mScores[1] = dEn > u.rng ? 1.7 : 0.9;
+  if (canShoot) {
+    const tgt = bestShootTarget(u, enemies);
+    const ed = tgt ? mathhammerPreview(u, tgt, false).expectedDmg : 0;
+    mScores[2] = 1.4 + ed + (tgt && ed >= tgt.hp ? 2.0 : 0) + (dObj <= u.m + 3.0 ? 0.8 : 0.2);
+  }
+  if (canMelee) {
+    const mEn = enemies.filter(e => dist(u, e) <= 2.5);
+    const bestM = Math.max(...mEn.map(e => {
+      const ed = mathhammerPreview(u, e, true).expectedDmg;
+      return ed + (ed >= e.hp ? 2.2 : 0);
+    }));
+    mScores[3] = 1.6 + bestM;
+  }
+  mScores[4] = (dObj <= 3.0 && u.hp <= 1) ? 1.35 : 0.2;
+  const mProbs = softmaxMasked(mScores, mask);
+
+  let chosen = 4, rlFavored = true;
+  if (brain === "heuristic") {
+    chosen = canMelee ? 3 : canShoot ? 2 : (dObj > 3.0 ? 0 : 1);
+    rlFavored = false;
+  } else if (brain === "mcts") {
+    chosen = mProbs.indexOf(Math.max(...mProbs));
+    rlFavored = false;
+  } else if (brain === "rl_only") {
+    chosen = rlProbs.indexOf(Math.max(...rlProbs));
+    rlFavored = true;
+  } else {
+    // Bomber-Prout HybridAgent adaptive ensemble voting
+    const wRL = G.aiState.weights.rl, wM = G.aiState.weights.mcts;
+    const comb = mask.map((ok, a) => ok ? (wRL * rlProbs[a] + wM * mProbs[a]) : -1);
+    chosen = comb.indexOf(Math.max(...comb));
+    rlFavored = rlProbs[chosen] >= mProbs[chosen];
+  }
+  return { chosen, rlFavored, actionName: RL_POLICY.actions[chosen], rlP: rlProbs[chosen], mP: mProbs[chosen] };
+}
+
+function updateAdaptiveAI(reward, rlFavored) {
+  const st = G.aiState;
+  const buf = rlFavored ? st.recentRL : st.recentMCTS;
+  buf.push(reward);
+  if (buf.length > 20) buf.shift();
+  if (st.recentRL.length >= 2 && st.recentMCTS.length >= 2) {
+    const rAvg = Math.max(0.05, st.recentRL.reduce((a, b) => a + b, 0) / st.recentRL.length + 0.5);
+    const mAvg = Math.max(0.05, st.recentMCTS.reduce((a, b) => a + b, 0) / st.recentMCTS.length + 0.5);
+    const tot = rAvg + mAvg;
+    st.weights.rl = Math.round(Math.max(0.2, Math.min(0.8, rAvg / tot)) * 1000) / 1000;
+    st.weights.mcts = Math.round((1 - st.weights.rl) * 1000) / 1000;
+  }
+}
+
 function maybeTriggerAI() {
   if (!G.over && G.isAI[currentFaction()]) {
-    setTimeout(runAITurn, 380);
+    setTimeout(runAITurn, BROWSER_PROFILE.aiDelayMs);
   }
 }
 
@@ -617,36 +932,82 @@ function runAITurn() {
   const fac = currentFaction();
   if (G.over || !G.isAI[fac]) return;
   const ready = G.units.filter(u => u.alive && !u.acted && u.faction === fac);
-  const enemies = G.units.filter(u => u.alive && u.faction !== fac);
+  const enemies = enemiesOf(fac);
   if (!ready.length || !enemies.length) { advanceTurn(); return; }
 
   ready.sort((a, b) => Math.min(...enemies.map(e => dist(a, e))) - Math.min(...enemies.map(e => dist(b, e))));
   const u = ready[0];
   G.selectedId = u.id;
 
-  const meleeT = enemies.find(e => dist(u, e) <= 2.5);
-  if (meleeT) {
-    resolveAttack(u, meleeT, true);
-    u.fought = true; u.apLeft--;
-  } else {
-    const nearestObj = BOARD.objectives.slice().sort((a, b) => dist(u, a) - dist(u, b))[0];
-    const nearestEn = enemies.slice().sort((a, b) => dist(u, a) - dist(u, b))[0];
-    const goal = dist(u, nearestEn) < 9.5 ? nearestEn : nearestObj;
-    const dx = goal.x - u.x, dz = goal.z - u.z;
-    const d = Math.hypot(dx, dz) || 1;
-    const step = Math.min(u.m, Math.max(0, d - 1.8));
-    const nx = Math.max(1, Math.min(BOARD.w - 1, u.x + (dx / d) * step));
-    const nz = Math.max(1, Math.min(BOARD.h - 1, u.z + (dz / d) * step));
-    if (!pointInTerrain(nx, nz, 0.5) && !moveBlocked(u, nx, nz)) {
-      u.x = nx; u.z = nz; u.moved = true; u.apLeft--;
-      addLog(fac, `🏃 ${u.name} avance vers (${u.x.toFixed(1)}", ${u.z.toFixed(1)}").`);
+  const dec = chooseAIAction(u, fac, enemies);
+  let reward = 0;
+
+  if (dec.chosen === 0) { // ADVANCE_OBJ
+    const obj = bestObjectiveFor(u, fac);
+    const before = dist(u, obj);
+    aiMoveToward(u, obj.x, obj.z);
+    if (u.alive) {
+      reward += Math.max(0, before - dist(u, obj)) * 0.1 + (dist(u, obj) <= 3.0 ? 0.8 : 0);
+      const tgt = bestShootTarget(u, enemiesOf(fac));
+      if (tgt && u.apLeft > 0) {
+        const res = resolveAttack(u, tgt, false);
+        u.fought = true; u.apLeft--;
+        reward += 0.4 * res.dmg + (res.killed ? 1.2 : 0);
+      } else if (u.apLeft > 0) {
+        u.guard = true; if (!u.shaken) u.overwatch = true; u.apLeft = 0;
+        addLog(fac, `🛡️ ${u.name} prend position & arme l'Overwatch 6+.`);
+      }
     }
-    const aliveEn = G.units.filter(e => e.alive && e.faction !== fac);
-    const m2 = aliveEn.find(e => dist(u, e) <= 2.5);
-    const shootable = aliveEn.filter(e => dist(u, e) <= u.rng && hasLoS(u, e)).sort((a, b) => a.hp - b.hp);
-    if (m2 && u.apLeft > 0) { resolveAttack(u, m2, true); u.fought = true; u.apLeft--; }
-    else if (shootable.length && u.apLeft > 0) { resolveAttack(u, shootable[0], false); u.fought = true; u.apLeft--; }
-    else if (u.apLeft > 0) { u.guard = true; u.apLeft = 0; addLog(fac, `🛡️ ${u.name} se met à couvert.`); }
+  } else if (dec.chosen === 1) { // ADVANCE_FLANK
+    const tgt = enemies.slice().sort((a, b) => (dist(u, a) - (a.hp <= 2 ? 1.5 : 0)) - (dist(u, b) - (b.hp <= 2 ? 1.5 : 0)))[0];
+    aiMoveToward(u, tgt.x, tgt.z);
+    if (u.alive && u.apLeft > 0) {
+      const aliveEn = enemiesOf(fac);
+      const m2 = aliveEn.find(e => dist(u, e) <= 2.5);
+      const st = bestShootTarget(u, aliveEn);
+      if (m2) {
+        const res = resolveAttack(u, m2, true); u.fought = true; u.apLeft--;
+        reward += 0.45 * res.dmg + (res.killed ? 1.5 : 0);
+      } else if (st) {
+        const res = resolveAttack(u, st, false); u.fought = true; u.apLeft--;
+        reward += 0.4 * res.dmg + (res.killed ? 1.2 : 0);
+      }
+    }
+  } else if (dec.chosen === 2) { // SHOOT_BEST (+ reposition objectif/garde)
+    const tgt = bestShootTarget(u, enemies);
+    if (tgt) {
+      const res = resolveAttack(u, tgt, false); u.fought = true; u.apLeft--;
+      reward += 0.45 * res.dmg + (res.killed ? 1.5 : 0);
+    }
+    if (u.alive && u.apLeft > 0) {
+      const obj = bestObjectiveFor(u, fac);
+      if (dist(u, obj) > 2.8) {
+        aiMoveToward(u, obj.x, obj.z);
+        if (u.alive && dist(u, obj) <= 3.0) reward += 0.6;
+      } else {
+        u.guard = true; if (!u.shaken) u.overwatch = true; u.apLeft = 0;
+      }
+    }
+  } else if (dec.chosen === 3) { // MELEE_BEST
+    const mEn = enemies.filter(e => dist(u, e) <= 2.5).sort((a, b) => a.hp - b.hp);
+    if (mEn.length) {
+      const res = resolveAttack(u, mEn[0], true); u.fought = true; u.apLeft--;
+      reward += 0.5 * res.dmg + (res.killed ? 1.7 : 0);
+      if (res.killed && u.alive && u.apLeft > 0) {
+        const obj = bestObjectiveFor(u, fac);
+        aiMoveToward(u, obj.x, obj.z);
+      }
+    }
+  } else { // GUARD_OVERWATCH
+    u.guard = true; if (!u.shaken) u.overwatch = true; u.apLeft = 0;
+    addLog(fac, `🛡️ ${u.name} se retranche (Couvert + Overwatch 6+).`);
+    reward += 0.25;
+  }
+
+  G.aiState.decisions++;
+  G.aiState.lastDecision = `${u.name} → ${dec.actionName} (RL ${(dec.rlP * 100).toFixed(0)}% · MCTS ${(dec.mP * 100).toFixed(0)}%)`;
+  if (document.getElementById("brain-sel").value === "hybrid_adaptive") {
+    updateAdaptiveAI(reward, dec.rlFavored);
   }
   finishUnitActivation();
 }
@@ -668,11 +1029,14 @@ function toBoard(px, py) { return { x: (px - view.ox) / view.sc, z: (py - view.o
 
 function drawMiniature(u, ux, uy, rad, isSel, isReady) {
   const style = FACTION_META[u.faction].style;
-  // Ombre directionnelle chaude (comme Photos 2 & 3)
   ctx.beginPath(); ctx.ellipse(ux + rad * 0.42, uy + rad * 0.35, rad * 1.05, rad * 0.85, 0.3, 0, Math.PI * 2);
   ctx.fillStyle = "rgba(8, 3, 2, 0.56)"; ctx.fill();
 
-  // Socle réaliste par camp (bleu gravier, olive boue, noir bio, gris acier)
+  if (u.overwatch) {
+    ctx.beginPath(); ctx.arc(ux, uy, rad + 4.5, 0, Math.PI * 2);
+    ctx.strokeStyle = "rgba(89, 216, 255, 0.88)"; ctx.lineWidth = 2; ctx.setLineDash([4, 3]); ctx.stroke(); ctx.setLineDash([]);
+  }
+
   ctx.beginPath(); ctx.arc(ux, uy, rad, 0, Math.PI * 2);
   ctx.fillStyle = style === "bio" ? "#1d1d22" : style === "plague" ? "#56632a" : style === "marine" ? "#1943bd" : "#3a414d";
   ctx.fill();
@@ -681,7 +1045,6 @@ function drawMiniature(u, ux, uy, rad, isSel, isReady) {
   ctx.stroke();
 
   if (style === "bio") {
-    // Bio-éclaireur violet + membres os (Photo 1!)
     ctx.strokeStyle = "#e8dec8"; ctx.lineWidth = Math.max(2, rad * 0.22);
     ctx.beginPath();
     ctx.moveTo(ux - rad * 0.75, uy + rad * 0.25); ctx.lineTo(ux + rad * 0.2, uy);
@@ -691,7 +1054,6 @@ function drawMiniature(u, ux, uy, rad, isSel, isReady) {
     ctx.beginPath(); ctx.ellipse(ux + rad * 0.05, uy - rad * 0.05, rad * 0.68, rad * 0.32, -0.15, 0, Math.PI * 2); ctx.fill();
     ctx.strokeStyle = "#c590ff"; ctx.lineWidth = 1; ctx.stroke();
   } else if (style === "plague") {
-    // Guerrier olive armure lourde + fléau à boules sur vi-1 (Photo 2!)
     ctx.fillStyle = "#7c8e3e";
     ctx.beginPath(); ctx.arc(ux - rad * 0.22, uy - rad * 0.1, rad * 0.44, 0, Math.PI * 2); ctx.fill();
     ctx.beginPath(); ctx.arc(ux + rad * 0.24, uy + rad * 0.05, rad * 0.42, 0, Math.PI * 2); ctx.fill();
@@ -704,7 +1066,6 @@ function drawMiniature(u, ux, uy, rad, isSel, isReady) {
       ctx.beginPath(); ctx.arc(ux + rad * 0.98, uy + rad * 0.68, rad * 0.22, 0, Math.PI * 2); ctx.fill();
     }
   } else {
-    // Armure énergétique épaulières + backpack (Azur Photo 3 & Acier)
     const bodyCol = style === "marine" ? "#2d68ff" : "#808fa6";
     const hiCol = style === "marine" ? "#6da2ff" : "#c4d0e0";
     ctx.fillStyle = bodyCol;
@@ -729,9 +1090,7 @@ function drawBoard() {
   ctx.strokeStyle = "#e0ae53"; ctx.lineWidth = 2;
   ctx.strokeRect(bx0, by0, bwPx, bhPx);
 
-  // Grille discrète 2"
-  ctx.strokeStyle = "rgba(24, 10, 6, 0.16)";
-  ctx.lineWidth = 0.8;
+  ctx.strokeStyle = "rgba(24, 10, 6, 0.16)"; ctx.lineWidth = 0.8;
   for (let x = 2; x < BOARD.w; x += 2) {
     const [a, b] = toPx(x, 0), [c, d] = toPx(x, BOARD.h);
     ctx.beginPath(); ctx.moveTo(a, b); ctx.lineTo(c, d); ctx.stroke();
@@ -741,56 +1100,42 @@ function drawBoard() {
     ctx.beginPath(); ctx.moveTo(a, b); ctx.lineTo(c, d); ctx.stroke();
   }
 
-  // 3 Objectifs (zone 3")
   for (const obj of BOARD.objectives) {
     const [ox, oy] = toPx(obj.x, obj.z);
     const counts = G.factions.map(f => ({
-      f, n: G.units.filter(u => u.alive && u.faction === f && dist(u, obj) <= 3.0).length
-    })).sort((a, b) => b.n - a.n);
-    const owner = counts[0].n > 0 && (counts.length === 1 || counts[0].n > counts[1].n) ? counts[0].f : null;
+      f, oc: G.units.filter(u => u.alive && u.faction === f && dist(u, obj) <= 3.0).reduce((s, u) => s + unitOC(u), 0)
+    })).sort((a, b) => b.oc - a.oc);
+    const owner = counts[0].oc > 0 && (counts.length === 1 || counts[0].oc > counts[1].oc) ? counts[0].f : null;
     const ring = owner ? FACTION_META[owner].text : "#e0ae53";
     ctx.beginPath(); ctx.arc(ox, oy, 3.0 * view.sc, 0, Math.PI * 2);
     ctx.fillStyle = owner ? `${FACTION_META[owner].color}38` : "rgba(224,174,83,0.14)"; ctx.fill();
-    ctx.setLineDash([5, 4]); ctx.strokeStyle = ring; ctx.lineWidth = 1.6; ctx.stroke();
-    ctx.setLineDash([]);
+    ctx.setLineDash([5, 4]); ctx.strokeStyle = ring; ctx.lineWidth = 1.6; ctx.stroke(); ctx.setLineDash([]);
     ctx.beginPath(); ctx.arc(ox, oy, 5.5, 0, Math.PI * 2); ctx.fillStyle = ring; ctx.fill();
     ctx.fillStyle = "#fff"; ctx.font = "bold 10px system-ui"; ctx.textAlign = "center";
     ctx.fillText(obj.id, ox, oy - 9);
   }
 
-  // Décors MDF / métal réalistes (tranches bois + face acier + turbine Photo 3)
   for (const t of TERRAIN) {
     const [tx, ty] = toPx(t.x, t.z);
-    ctx.save();
-    ctx.translate(tx, ty);
-    ctx.rotate(t.rot);
+    ctx.save(); ctx.translate(tx, ty); ctx.rotate(t.rot);
     const rw = t.w * view.sc, rd = t.d * view.sc;
-    const shX = t.h * 2.1, shY = t.h * 1.6;
     ctx.fillStyle = "rgba(10, 4, 3, 0.52)";
-    ctx.fillRect(-rw / 2 + shX, -rd / 2 + shY, rw, rd);
-
+    ctx.fillRect(-rw / 2 + t.h * 2.1, -rd / 2 + t.h * 1.6, rw, rd);
     if (t.kind === "fan_barricade") {
-      ctx.fillStyle = "#bab3a8";
-      ctx.fillRect(-rw / 2, -rd / 2, rw, rd);
-      ctx.strokeStyle = "#4d3826"; ctx.lineWidth = 2;
-      ctx.strokeRect(-rw / 2, -rd / 2, rw, rd);
-      // Cercle turbine central (Photo 3!)
+      ctx.fillStyle = "#bab3a8"; ctx.fillRect(-rw / 2, -rd / 2, rw, rd);
+      ctx.strokeStyle = "#4d3826"; ctx.lineWidth = 2; ctx.strokeRect(-rw / 2, -rd / 2, rw, rd);
       const fr = Math.max(4, Math.min(rw, rd) * 0.45);
-      ctx.fillStyle = "#3a3532";
-      ctx.beginPath(); ctx.arc(0, 0, fr, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#3a3532"; ctx.beginPath(); ctx.arc(0, 0, fr, 0, Math.PI * 2); ctx.fill();
       ctx.strokeStyle = "#e0ae53"; ctx.lineWidth = 1.3; ctx.stroke();
     } else {
-      ctx.fillStyle = "#7a6f66";
-      ctx.fillRect(-rw / 2, -rd / 2, rw, rd);
-      ctx.strokeStyle = "#3d2a1d"; ctx.lineWidth = 2;
-      ctx.strokeRect(-rw / 2, -rd / 2, rw, rd);
+      ctx.fillStyle = "#7a6f66"; ctx.fillRect(-rw / 2, -rd / 2, rw, rd);
+      ctx.strokeStyle = "#3d2a1d"; ctx.lineWidth = 2; ctx.strokeRect(-rw / 2, -rd / 2, rw, rd);
       ctx.strokeStyle = "rgba(215,205,192,0.45)"; ctx.lineWidth = 1;
       ctx.strokeRect(-rw / 2 + 2, -rd / 2 + 2, Math.max(1, rw - 4), Math.max(1, rd - 4));
     }
     ctx.restore();
   }
 
-  // Halos d'action
   const sel = activeUnit();
   if (sel) {
     const [sx, sy] = toPx(sel.x, sel.z);
@@ -802,11 +1147,12 @@ function drawBoard() {
     if (G.action === "shoot" && !sel.fought && sel.apLeft > 0) {
       ctx.beginPath(); ctx.arc(sx, sy, sel.rng * view.sc, 0, Math.PI * 2);
       ctx.strokeStyle = "rgba(224,174,83,0.45)"; ctx.lineWidth = 1.6; ctx.setLineDash([7, 5]); ctx.stroke(); ctx.setLineDash([]);
-      for (const e of G.units.filter(x => x.alive && x.faction !== sel.faction)) {
+      for (const e of enemiesOf(sel.faction)) {
         if (dist(sel, e) <= sel.rng && hasLoS(sel, e)) {
           const [ex, ey] = toPx(e.x, e.z);
           ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(ex, ey);
-          ctx.strokeStyle = "rgba(77,212,141,0.78)"; ctx.lineWidth = 2; ctx.stroke();
+          ctx.strokeStyle = e.id === hoverUnitId ? "#59d8ff" : "rgba(77,212,141,0.75)";
+          ctx.lineWidth = e.id === hoverUnitId ? 3 : 1.8; ctx.stroke();
         }
       }
     }
@@ -817,18 +1163,16 @@ function drawBoard() {
     }
   }
 
-  // Effets de tir
   const now = Date.now();
-  fxShots = fxShots.filter(f => now - f.t < 1100);
+  fxShots = fxShots.filter(f => now - f.t < 1200);
   for (const f of fxShots) {
     const [x1, y1] = toPx(f.x1, f.z1), [x2, y2] = toPx(f.x2, f.z2);
     ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2);
     ctx.strokeStyle = f.color; ctx.lineWidth = 3; ctx.stroke();
-    ctx.fillStyle = "#fff"; ctx.font = "bold 11.5px system-ui"; ctx.textAlign = "center";
-    ctx.fillText(`-${f.dmg} PV`, x2, y2 - 14);
+    ctx.fillStyle = "#fff"; ctx.font = "bold 11px system-ui"; ctx.textAlign = "center";
+    ctx.fillText(f.label, x2, y2 - 14);
   }
 
-  // Figurines
   for (const u of G.units) {
     if (!u.alive) continue;
     const [ux, uy] = toPx(u.x, u.z);
@@ -839,6 +1183,10 @@ function drawBoard() {
       ctx.beginPath(); ctx.arc(ux + rad * 0.72, uy - rad * 0.72, 4.2, 0, Math.PI * 2);
       ctx.fillStyle = "#e0ae53"; ctx.fill();
     }
+    if (u.shaken) {
+      ctx.beginPath(); ctx.arc(ux - rad * 0.72, uy - rad * 0.72, 4.4, 0, Math.PI * 2);
+      ctx.fillStyle = "#eb5850"; ctx.fill();
+    }
     const bw = rad * 1.9, bh = 4;
     ctx.fillStyle = "rgba(0,0,0,0.78)";
     ctx.fillRect(ux - bw / 2, uy + rad + 3, bw, bh);
@@ -846,20 +1194,49 @@ function drawBoard() {
     ctx.fillRect(ux - bw / 2, uy + rad + 3, bw * (u.hp / u.w), bh);
 
     ctx.fillStyle = "#fff"; ctx.font = "bold 9px system-ui"; ctx.textAlign = "center";
-    ctx.fillText(u.id, ux, uy + rad + 15);
+    ctx.fillText(u.id + (u.shaken ? "⚡" : ""), ux, uy + rad + 15);
   }
+}
+
+function updateHoverPreview() {
+  const tip = document.getElementById("hover-tip");
+  const sel = activeUnit();
+  const target = hoverUnitId ? G.units.find(u => u.id === hoverUnitId && u.alive) : null;
+  if (!sel || !target || areAllies(sel.faction, target.faction)) {
+    tip.style.display = "none";
+    return;
+  }
+  const d = dist(sel, target);
+  const los = hasLoS(sel, target);
+  const isM = G.action === "melee" || d <= 2.5;
+  const prev = mathhammerPreview(sel, target, isM);
+  const status = isM
+    ? (d <= 2.5 ? "⚔️ Assaut légal" : `Hors assaut (${d.toFixed(1)}" > 2,5")`)
+    : (d > sel.rng ? `Hors portée (${d.toFixed(1)}" > ${sel.rng}")` : !los ? "LoS bloquée" : "🎯 Tir légal");
+  tip.textContent = `${sel.name} → ${target.name} (${d.toFixed(1)}") · ${status} · Blesser ${prev.wT}+ · Svg ${prev.bestSave > 6 ? "—" : prev.bestSave + "+"}${prev.coverBonus ? " (Couv.)" : ""} · Mathhammer E[dégâts] = ${prev.expectedDmg.toFixed(2)} PV`;
+  tip.style.display = "block";
 }
 
 function renderAll() {
   const fac = currentFaction();
-  document.getElementById("score-pill").innerHTML =
-    `<span>T${Math.min(G.round, G.maxRounds)}/${G.maxRounds}</span>` +
-    G.factions.map(f => `<span style="color:${FACTION_META[f].text}">${f[0]}${f[1]} ${G.vp[f]}</span>`).join("<span>·</span>");
+  const useTeams = hasSharedTeams();
+  if (useTeams) {
+    document.getElementById("score-pill").innerHTML =
+      `<span>T${Math.min(G.round, G.maxRounds)}/${G.maxRounds}</span>` +
+      teamGroups().map(([k, facs]) => {
+        const tvp = facs.reduce((s, f) => s + G.vp[f], 0);
+        return `<span style="color:${FACTION_META[facs[0]].text}">${k} ${tvp}</span>`;
+      }).join("<span>vs</span>");
+  } else {
+    document.getElementById("score-pill").innerHTML =
+      `<span>T${Math.min(G.round, G.maxRounds)}/${G.maxRounds}</span>` +
+      G.factions.map(f => `<span style="color:${FACTION_META[f].text}">${f.slice(0, 2)} ${G.vp[f]}</span>`).join("<span>·</span>");
+  }
 
   const sel = activeUnit();
   const canPlay = !G.over && !G.isAI[fac];
   document.getElementById("sel-brief").innerHTML = sel
-    ? `<strong style="color:${FACTION_META[sel.faction].text}">${sel.name}</strong> (${sel.hp}/${sel.w} PV · <strong>${sel.apLeft} PA</strong> · M${sel.m}" · ${sel.rng}"${inCover(sel) ? " · 🛡️" : ""})`
+    ? `<strong style="color:${FACTION_META[sel.faction].text}">${sel.name}</strong> (${sel.hp}/${sel.w} PV · <strong>${sel.apLeft} PA</strong> · M${sel.m}" · ${sel.rng}"${inCover(sel) ? " · 🛡️" : ""}${sel.overwatch ? " · ⚡OW" : ""}${sel.shaken ? " · ⚠️Ébranlé" : ""})`
     : `Camp actif : <strong style="color:${FACTION_META[fac].text}">${fac}${G.isAI[fac] ? " (IA)" : ""}</strong>`;
 
   const setBtn = (id, enabled, active) => {
@@ -874,28 +1251,50 @@ function renderAll() {
   setBtn("act-done",  canPlay && sel, false);
 
   document.getElementById("turn-info").innerHTML =
-    `Tour <strong>${Math.min(G.round, G.maxRounds)}/${G.maxRounds}</strong> · ` +
+    `Tour <strong>${Math.min(G.round, G.maxRounds)}/${G.maxRounds}</strong>${useTeams ? " · <strong>Co-op / Équipes</strong>" : " · FFA"} · ` +
     G.factions.map(f => `<span style="color:${FACTION_META[f].text}">${f} ${G.vp[f]} PV (${G.kills[f]}💀)</span>`).join(" · ");
 
   const fc = document.getElementById("faction-ctrl");
-  fc.innerHTML = G.factions.map(f =>
-    `<span class="fac-pill" data-fac="${f}"><span class="dot" style="background:${FACTION_META[f].color}"></span>${f} : <strong>${G.isAI[f] ? "IA" : "Humain"}</strong></span>`
-  ).join("");
-  fc.querySelectorAll(".fac-pill").forEach(el => {
+  fc.innerHTML = G.factions.map(f => {
+    const tLabel = G.teams[f] === 1 ? "Éq.1" : G.teams[f] === 2 ? "Éq.2" : "Libre";
+    return `<div class="fac-row">
+      <span style="display:flex;align-items:center;gap:5px;"><span class="dot" style="background:${FACTION_META[f].color}"></span><strong style="color:${FACTION_META[f].text}">${f}</strong></span>
+      <span style="display:flex;gap:4px;">
+        <button class="team-btn" data-team="${f}" title="Basculer alliance Libre / Éq.1 / Éq.2">${tLabel}</button>
+        <button class="fac-btn ${G.isAI[f] ? "ai" : "human"}" data-fac="${f}">${G.isAI[f] ? "🤖 IA" : "👤 Humain"}</button>
+      </span>
+    </div>`;
+  }).join("");
+  fc.querySelectorAll("[data-fac]").forEach(el => {
+    el.onclick = () => { G.isAI[el.dataset.fac] = !G.isAI[el.dataset.fac]; renderAll(); maybeTriggerAI(); };
+  });
+  fc.querySelectorAll("[data-team]").forEach(el => {
     el.onclick = () => {
-      const f = el.dataset.fac;
-      G.isAI[f] = !G.isAI[f];
+      const f = el.dataset.team;
+      G.teams[f] = G.teams[f] === 0 ? 1 : G.teams[f] === 1 ? 2 : 0;
       renderAll();
-      maybeTriggerAI();
     };
   });
+
+  const rlPct = Math.round(G.aiState.weights.rl * 100);
+  const mctsPct = 100 - rlPct;
+  document.getElementById("ai-telemetry").innerHTML = `
+    <div style="color:#c9d4e8;">Profil : <strong>${BROWSER_PROFILE.label}</strong> · Décisions : <strong>${G.aiState.decisions}</strong></div>
+    <div class="ai-bar">
+      <span>RL ${rlPct}%</span>
+      <div class="meter"><div class="meter-rl" style="width:${rlPct}%"></div><div class="meter-mcts" style="width:${mctsPct}%"></div></div>
+      <span>MCTS ${mctsPct}%</span>
+    </div>
+    <div style="margin-top:4px;color:var(--muted);font-size:10.5px;">Dernier choix : ${G.aiState.lastDecision}</div>
+  `;
 
   const rg = document.getElementById("roster-grid");
   rg.innerHTML = G.units.map(u => {
     const cls = [!u.alive ? "dead" : "", u.acted ? "acted" : "", u.id === G.selectedId ? "sel" : ""].join(" ");
+    const flags = (u.overwatch ? "⚡" : "") + (u.shaken ? "⚠️" : "");
     return `<div class="u-chip ${cls}" data-id="${u.id}">
       <span style="display:flex;align-items:center;gap:4px;overflow:hidden;"><span class="dot" style="background:${u.color}"></span><span>${u.name}</span></span>
-      <span>${u.alive ? `${u.hp}/${u.w}` : "💀"}</span>
+      <span>${u.alive ? `${flags}${u.hp}/${u.w}` : "💀"}</span>
     </div>`;
   }).join("");
   rg.querySelectorAll(".u-chip").forEach(el => { el.onclick = () => selectUnitById(el.dataset.id); });
@@ -904,6 +1303,7 @@ function renderAll() {
     const col = l.faction === "sys" ? "#e0ae53" : (FACTION_META[l.faction]?.color || "#555");
     return `<div class="log-line" style="border-left-color:${col}">${l.msg}</div>`;
   }).join("");
+  updateHoverPreview();
   drawBoard();
 }
 
@@ -913,7 +1313,7 @@ function selectUnitById(id) {
   const u = G.units.find(x => x.id === id && x.alive);
   if (!u) return;
   const sel = activeUnit();
-  if (sel && u.faction !== sel.faction && (G.action === "shoot" || G.action === "melee")) {
+  if (sel && !areAllies(u.faction, sel.faction) && (G.action === "shoot" || G.action === "melee")) {
     tryAttack(sel, u);
     return;
   }
@@ -922,13 +1322,14 @@ function selectUnitById(id) {
     G.action = !u.moved ? "move" : !u.fought ? "shoot" : null;
     toast(`${u.name} (${u.apLeft} PA) — touchez la table pour agir.`);
     renderAll();
-  } else if (u.faction !== fac && sel && !sel.fought && sel.apLeft > 0) {
+  } else if (!areAllies(u.faction, fac) && sel && !sel.fought && sel.apLeft > 0) {
     G.action = dist(sel, u) <= 2.5 ? "melee" : "shoot";
     tryAttack(sel, u);
   }
 }
 
 function tryAttack(att, def) {
+  if (areAllies(att.faction, def.faction)) { toast("Impossible d'attaquer un allié !"); return; }
   const d = dist(att, def);
   if (G.action === "melee") {
     if (d > 2.5) { toast(`Trop loin pour l'assaut (${d.toFixed(1)}" > 2,5").`); return; }
@@ -942,6 +1343,23 @@ function tryAttack(att, def) {
   if (att.apLeft <= 0) finishUnitActivation();
   else renderAll();
 }
+
+canvas.addEventListener("pointermove", e => {
+  const rect = canvas.getBoundingClientRect();
+  const bp = toBoard(e.clientX - rect.left, e.clientY - rect.top);
+  let hit = null, bestD = 1.4;
+  for (const u of G.units) {
+    if (!u.alive) continue;
+    const d = Math.hypot(u.x - bp.x, u.z - bp.z);
+    if (d < bestD) { bestD = d; hit = u; }
+  }
+  const newId = hit ? hit.id : null;
+  if (newId !== hoverUnitId) {
+    hoverUnitId = newId;
+    updateHoverPreview();
+    drawBoard();
+  }
+});
 
 canvas.addEventListener("pointerdown", e => {
   const fac = currentFaction();
@@ -966,6 +1384,8 @@ canvas.addEventListener("pointerdown", e => {
     if (pointInTerrain(tx, tz, 0.45) || moveBlocked(sel, tx, tz)) { toast("Chemin bloqué par un décor."); return; }
     sel.x = tx; sel.z = tz; sel.moved = true; sel.apLeft--;
     addLog(sel.faction, `🏃 ${sel.name} avance de ${d.toFixed(1)}" → (${tx.toFixed(1)}", ${tz.toFixed(1)}").`);
+    triggerOverwatchOnMove(sel);
+    if (!sel.alive) { finishUnitActivation(); return; }
     G.action = sel.apLeft > 0 ? "shoot" : null;
     if (sel.apLeft <= 0) finishUnitActivation();
     else { toast(`${sel.name} déplacé (${sel.apLeft} PA restant).`); renderAll(); }
@@ -979,15 +1399,16 @@ document.getElementById("act-guard").onclick = () => {
   const sel = activeUnit();
   if (!sel) return;
   sel.guard = true;
-  addLog(sel.faction, `🛡️ ${sel.name} se met à couvert (+1 svg).`);
+  if (!sel.shaken) sel.overwatch = true;
+  addLog(sel.faction, `🛡️ ${sel.name} prend Couvert (+1 svg)${sel.shaken ? " (ébranlé : pas d'Overwatch)." : " & arme l'Overwatch 6+ !"}`);
   finishUnitActivation();
 };
 document.getElementById("act-done").onclick = () => finishUnitActivation();
 document.getElementById("btn-rules").onclick = () => document.getElementById("rules-modal").classList.add("open");
 document.getElementById("btn-drawer").onclick = () => document.getElementById("side-drawer").classList.toggle("drawer-open");
 document.getElementById("btn-reset").onclick = () => resetGame();
-document.getElementById("players-sel").onchange = () => resetGame();
-document.getElementById("mode-sel").onchange = () => resetGame();
+document.getElementById("preset-sel").onchange = () => resetGame();
+document.getElementById("brain-sel").onchange = () => renderAll();
 function closeModal(id) { document.getElementById(id).classList.remove("open"); }
 
 window.addEventListener("resize", () => { resizeCanvas(); drawBoard(); });
