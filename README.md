@@ -12,7 +12,9 @@ Projet **open source (licence MIT)** combinant **jeu de plateau tactique *grimda
 | Chemin | Description |
 |---|---|
 | [`godot_xr/`](godot_xr/) | **Projet Godot 4.7.1 OpenXR** prêt pour **Meta Quest 3S** (Passthrough MR *alpha-blend*, VR, et fallback bureau 3D) + portage GDScript de Mathhammer (`scripts/mathhammer.gd`) + presets d'export PCVR RTX 2070 & APK Android Quest 3S. |
-| [`web/play2d.html`](web/play2d.html) | **Jeu de plateau 2D jouable (mobile & navigateur, 2, 3 ou 4 joueurs)** : plateau réaliste *Forge Rouge 30×22"*, 4 équipes (Azur, Viride, Carapace, Acier), Solo vs IA / Hot-Seat / mixte, règles intégrées, 3 objectifs, lancers D6, LoS et couvert. |
+| [`web/play2d.html`](web/play2d.html) | **Jeu de plateau 2D jouable (mobile & navigateur, 2, 3 ou 4 joueurs)** : plateau réaliste *Forge Rouge 30×22"*, 4 équipes (Azur, Viride, Carapace, Acier), **modes préconfigurés 1H vs 1–3 IA, 2H vs 1–2 IA, Co-op 2v2 (2H Alliés vs 2 IA), Hot-Seat 2–4H**, **IA Hybride RL Bomber-Prout + MCTS adaptatif**, Overwatch 6+, Moral/Ébranlement (`2D6`), prévisualisation Mathhammer et lancers D6 visibles. |
+| [`tools/rl_agent.py`](tools/rl_agent.py) | **Moteur IA multi-agents RL + MCTS (100 % CPU)** inspiré de `xaviercallens/xgames` (*Bomber Prout*), `4Hammer`, `PettingZoo`, `TabletopGames` et `reinforce-tactics` — exporte la politique entraînée vers [`data/rl_policy_forge_rouge.json`](data/rl_policy_forge_rouge.json) (`tools/test_rl_agent.py`). |
+| [`docs/IA_REINFORCEMENT_LEARNING.md`](docs/IA_REINFORCEMENT_LEARNING.md) | Documentation de l'intégration *Bomber Prout* (`xgames`) + 4 forks IA RL/MCTS. |
 | [`web/xr.html`](web/xr.html) | **Prototype WebXR (Three.js)** pour tester la table 3D en MR/VR (échelle 1:1) directement depuis le navigateur Meta Quest 3S. |
 | [`web/index.html`](web/index.html) | **Visualiseur tactique 3D autonome** (0 dépendance, hors ligne) : table 60×44", ruines gothiques, mesure en pouces, LoS bloquée par les murs, déplacement, Mathhammer temps réel, import JSON. |
 | [`tools/mathhammer.py`](tools/mathhammer.py) | Calculateur de probabilités **exact + Monte Carlo** (stdlib Python) avec suite de tests (`tools/test_mathhammer.py`). |
@@ -25,12 +27,17 @@ Projet **open source (licence MIT)** combinant **jeu de plateau tactique *grimda
 | [`docs/GITHUB_REPOS.md`](docs/GITHUB_REPOS.md) | Sélection vérifiée des meilleurs dépôts GitHub open source (alertes DMCA & spam incluses). |
 | [`docs/ASSETS_3D_LIBRES.md`](docs/ASSETS_3D_LIBRES.md) | Guide complet des modèles 3D, textures PBR et HDRI **CC0 / CC-BY** (Quaternius, Kenney, Poly Pizza, Poly Haven, ambientCG, OpenGameArt, OpenForge/OpenLOCK). |
 
-## Forks open source créés pour ce projet (MIT)
-- [`xaviercallens/tabletop-club`](https://github.com/xaviercallens/tabletop-club) *(Godot 3D physics tabletop — 1 517 ★)*
-- [`xaviercallens/godot-xr-tools`](https://github.com/xaviercallens/godot-xr-tools) *(Interactions VR/AR Godot — 763 ★)*
-- [`xaviercallens/godot_openxr_vendors`](https://github.com/xaviercallens/godot_openxr_vendors) *(Extensions Meta Quest 3/3S OpenXR — 207 ★)*
-- [`xaviercallens/Niemandsland`](https://github.com/xaviercallens/Niemandsland) *(Table 3D OnePageRules — 9 ★)*
-- [`xaviercallens/MR-Godot-Template`](https://github.com/xaviercallens/MR-Godot-Template) *(Gabarit Mixed Reality Quest 3 — 1 ★)*
+## Forks open source créés pour ce projet (MIT / Apache-2.0)
+- [`xaviercallens/tabletop-club`](https://github.com/xaviercallens/tabletop-club) *(Godot 3D physics tabletop — MIT)*
+- [`xaviercallens/godot-xr-tools`](https://github.com/xaviercallens/godot-xr-tools) *(Interactions VR/AR Godot — MIT)*
+- [`xaviercallens/godot_openxr_vendors`](https://github.com/xaviercallens/godot_openxr_vendors) *(Extensions Meta Quest 3/3S OpenXR — MIT)*
+- [`xaviercallens/Niemandsland`](https://github.com/xaviercallens/Niemandsland) *(Table 3D OnePageRules — MIT)*
+- [`xaviercallens/MR-Godot-Template`](https://github.com/xaviercallens/MR-Godot-Template) *(Gabarit Mixed Reality Quest 3 — MIT)*
+- [`xaviercallens/4Hammer`](https://github.com/xaviercallens/4Hammer) *(Actions légales wargame & `action_mask` — MIT)*
+- [`xaviercallens/PettingZoo`](https://github.com/xaviercallens/PettingZoo) *(Interface multi-agents AEC 2–4J — MIT)*
+- [`xaviercallens/TabletopGames`](https://github.com/xaviercallens/TabletopGames) *(MCTS / Expectiminimax plateau — MIT)*
+- [`xaviercallens/reinforce-tactics`](https://github.com/xaviercallens/reinforce-tactics) *(Reward shaping & self-play RL tactique — Apache-2.0)*
+- Architecture hybride RL + Heuristique portée depuis [`xaviercallens/xgames`](https://github.com/xaviercallens/xgames) (*Bomber Prout*).
 
 ## Démarrage rapide
 

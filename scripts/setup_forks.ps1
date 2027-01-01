@@ -1,6 +1,6 @@
 ﻿<#
 .SYNOPSIS
-    Clone à la demande les 5 dépôts open source MIT forkés sous xaviercallens/ dans third_party/.
+    Clone à la demande les 9 dépôts open source MIT/Apache-2.0 forkés sous xaviercallens/ dans third_party/.
 #>
 $ErrorActionPreference = "Continue"
 $dest = Join-Path $PSScriptRoot "..\third_party"
@@ -11,7 +11,11 @@ $forks = @(
     "xaviercallens/godot-xr-tools",
     "xaviercallens/godot_openxr_vendors",
     "xaviercallens/Niemandsland",
-    "xaviercallens/MR-Godot-Template"
+    "xaviercallens/MR-Godot-Template",
+    "xaviercallens/4Hammer",
+    "xaviercallens/PettingZoo",
+    "xaviercallens/TabletopGames",
+    "xaviercallens/reinforce-tactics"
 )
 
 foreach ($repo in $forks) {
