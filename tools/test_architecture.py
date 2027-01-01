@@ -129,9 +129,12 @@ class ArchitectureTests(unittest.TestCase):
 
     def test_web_xr_and_offline_html_structure(self) -> None:
         idx = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
+        p2d = (ROOT / "web" / "play2d.html").read_text(encoding="utf-8")
         xr = (ROOT / "web" / "xr.html").read_text(encoding="utf-8")
-        # Offline viewer must have zero external http/https script dependencies
+        # Offline 3D & 2D mobile views must have zero external http/https dependencies
         self.assertNotIn("https://", idx, "web/index.html must stay 100% offline/self-contained")
+        self.assertNotIn("https://", p2d, "web/play2d.html must stay 100% offline/self-contained")
+        self.assertIn("Forge Rouge", p2d)
         self.assertIn("immersive-ar", xr)
         self.assertIn("immersive-vr", xr)
         self.assertIn("renderer.xr.enabled = true", xr)
