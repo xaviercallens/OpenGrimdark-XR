@@ -2,16 +2,22 @@ extends Node3D
 ## OpenGrimdark-XR — Main Mixed Reality / VR Tabletop Controller (Godot 4.7.1 + OpenXR).
 ## Features:
 ## - Meta Quest 3S Alpha-Blend Passthrough (MR) & Virtual Reality (VR) toggle
+## - Default 1:1 physical-scale Red-Forge 30x22" (76.2x55.9 cm) skirmish landscape for Quest 3S MR overlay
 ## - Compatible with godot-xr-tools & godot_openxr_vendors (Meta extensions auto-detected)
 ## - VR controller laser raycast: point at miniatures, grab/move with grip, target with trigger
 ## - Live 3D distance ruler (inches), LoS blockage check against ruins, and Mathhammer odds
-## - Desktop 3D fallback (P = passthrough toggle, R = recenter, Tab = attacker, E = target, Space = recompute)
+## - Desktop fallback: P = Passthrough, L = switch landscape, R = recenter, Tab = attacker, E = target
 
 const INCH_TO_M: float = 0.0254
 const MathhammerLib := preload("res://scripts/mathhammer.gd")
-@export var board_scale: float = 0.5
+const LANDSCAPES := [
+	"res://data/landscape_red_forge.json",
+	"res://data/sample_army.json",
+]
+
+@export var board_scale: float = 1.0
 @export var table_height_m: float = 0.76
-@export var army_json_path: String = "res://data/sample_army.json"
+@export var army_json_path: String = "res://data/landscape_red_forge.json"
 
 @onready var xr_origin: XROrigin3D = $XROrigin3D
 @onready var world_env: WorldEnvironment = $WorldEnvironment
@@ -31,6 +37,7 @@ var scene_data: Dictionary = {}
 var unit_nodes: Dictionary = {}
 var unit_order: Array[String] = []
 var terrain_boxes: Array[Dictionary] = []
+var dynamic_nodes: Array[Node] = []
 var selected_unit_id: String = ""
 var target_unit_id: String = ""
 var grabbed_unit_id: String = ""
@@ -42,9 +49,32 @@ func _ready() -> void:
 	_report_addons()
 	_init_openxr()
 	_connect_controllers()
+	load_landscape(army_json_path)
+
+
+func load_landscape(path: String) -> void:
+	army_json_path = path
+	_clear_dynamic_nodes()
 	_load_army_data()
+	if scene_data.has("mr_recommended_scale"):
+		board_scale = float(scene_data["mr_recommended_scale"])
+	else:
+		var bw := float(scene_data.get("board", {}).get("width_in", 60.0))
+		board_scale = 1.0 if bw <= 32.0 else 0.5
 	_build_tabletop()
-	_update_status_text("OpenGrimdark-XR prêt")
+
+
+func _clear_dynamic_nodes() -> void:
+	for n in dynamic_nodes:
+		if is_instance_valid(n):
+			n.queue_free()
+	dynamic_nodes.clear()
+	unit_nodes.clear()
+	unit_order.clear()
+	terrain_boxes.clear()
+	selected_unit_id = ""
+	target_unit_id = ""
+	grabbed_unit_id = ""
 
 
 func _report_addons() -> void:
@@ -142,7 +172,6 @@ func _on_controller_button_released(btn_name: String, ctrl: XRController3D) -> v
 
 
 func _process(_delta: float) -> void:
-	# Move grabbed miniature smoothly along the tabletop plane (y = 0 in TabletopRoot space)
 	if grabbed_unit_id != "" and grab_controller != null and unit_nodes.has(grabbed_unit_id):
 		var origin_w := grab_controller.global_position
 		var dir_w := -grab_controller.global_transform.basis.z.normalized()
@@ -153,7 +182,7 @@ func _process(_delta: float) -> void:
 				var hit_w := origin_w + dir_w * t
 				var local_pt := tabletop_root.to_local(hit_w)
 				var s := _s()
-				var board: Dictionary = scene_data.get("board", {"width_in": 60.0, "height_in": 44.0})
+				var board: Dictionary = scene_data.get("board", {"width_in": 30.0, "height_in": 22.0})
 				var hw := float(board["width_in"]) * 0.5
 				var hd := float(board["height_in"]) * 0.5
 				var bx := clampf(local_pt.x / s + hw, 1.5, float(board["width_in"]) - 1.5)
@@ -181,6 +210,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		if event.keycode == KEY_P:
 			_set_passthrough(not passthrough_enabled)
 			_update_status_text("Mode : " + ("MR Passthrough" if passthrough_enabled else "VR / Bureau"))
+		elif event.keycode == KEY_L:
+			var idx := LANDSCAPES.find(army_json_path)
+			load_landscape(LANDSCAPES[(idx + 1) % LANDSCAPES.size()])
 		elif event.keycode == KEY_R:
 			tabletop_root.position = Vector3(0.0, table_height_m, -0.75)
 			_update_status_text("Table recentrée")
@@ -201,7 +233,7 @@ func _s() -> float:
 
 
 func _board_to_local(bx: float, by: float, bz: float) -> Vector3:
-	var board: Dictionary = scene_data.get("board", {"width_in": 60.0, "height_in": 44.0})
+	var board: Dictionary = scene_data.get("board", {"width_in": 30.0, "height_in": 22.0})
 	var cx: float = float(board["width_in"]) * 0.5
 	var cz: float = float(board["height_in"]) * 0.5
 	return Vector3((bx - cx) * _s(), by * _s(), (bz - cz) * _s())
@@ -210,7 +242,7 @@ func _board_to_local(bx: float, by: float, bz: float) -> Vector3:
 func _load_army_data() -> void:
 	if not FileAccess.file_exists(army_json_path):
 		push_warning("Fichier armée introuvable : " + army_json_path)
-		scene_data = {"board": {"width_in": 60, "height_in": 44}, "terrain": [], "units": []}
+		scene_data = {"board": {"width_in": 30, "height_in": 22}, "terrain": [], "units": []}
 		return
 	var txt := FileAccess.get_file_as_string(army_json_path)
 	var parsed = JSON.parse_string(txt)
@@ -220,44 +252,99 @@ func _load_army_data() -> void:
 		push_error("JSON d'armée invalide : " + army_json_path)
 
 
+func _add_dynamic(node: Node) -> void:
+	tabletop_root.add_child(node)
+	dynamic_nodes.append(node)
+
+
 func _build_tabletop() -> void:
 	tabletop_root.position = Vector3(0.0, table_height_m, -0.75)
 	var s := _s()
-	var board: Dictionary = scene_data.get("board", {"width_in": 60.0, "height_in": 44.0})
+	var board: Dictionary = scene_data.get("board", {"width_in": 30.0, "height_in": 22.0})
 	var bw := float(board["width_in"]) * s
 	var bd := float(board["height_in"]) * s
 
+	# Ground slab (Martian red gravel for Red-Forge or dark slate for Cathedral)
 	var table_mesh := BoxMesh.new()
-	table_mesh.size = Vector3(bw, 0.02, bd)
+	table_mesh.size = Vector3(bw, 0.016, bd)
 	var table_mat := StandardMaterial3D.new()
-	table_mat.albedo_color = Color(0.14, 0.13, 0.15)
-	table_mat.roughness = 0.85
+	table_mat.albedo_color = Color.from_string(String(board.get("ground_color", "#1f1d22")), Color(0.60, 0.21, 0.14))
+	table_mat.roughness = 0.92
 	var table_inst := MeshInstance3D.new()
 	table_inst.mesh = table_mesh
 	table_inst.material_override = table_mat
-	table_inst.position = Vector3(0, -0.01, 0)
-	tabletop_root.add_child(table_inst)
+	table_inst.position = Vector3(0, -0.008, 0)
+	_add_dynamic(table_inst)
 
-	terrain_boxes.clear()
+	# Industrial floor walkways / bronze grating bands
+	var grate_col := Color.from_string(String(board.get("grate_color", "#524136")), Color(0.32, 0.25, 0.21))
+	for wk in board.get("walkways", []):
+		var wm := BoxMesh.new()
+		wm.size = Vector3(float(wk["w"]) * s, 0.003, float(wk["d"]) * s)
+		var wmat := StandardMaterial3D.new()
+		wmat.albedo_color = grate_col
+		wmat.metallic = 0.35
+		wmat.roughness = 0.78
+		var wi := MeshInstance3D.new()
+		wi.mesh = wm
+		wi.material_override = wmat
+		wi.position = _board_to_local(float(wk["x"]), 0.04, float(wk["z"]))
+		_add_dynamic(wi)
+
+	# Terrain (ruin walls, fan/turbine barricades, crates)
 	for t in scene_data.get("terrain", []):
-		var node := MeshInstance3D.new()
-		var box := BoxMesh.new()
+		var holder := Node3D.new()
 		var w := float(t.get("w", 4.0))
 		var d := float(t.get("d", 4.0))
 		var h := float(t.get("h", 4.0))
+		holder.position = _board_to_local(float(t["x"]), 0.0, float(t["z"]))
+		holder.rotation.y = float(t.get("rot", 0.0))
+
+		var node := MeshInstance3D.new()
+		var box := BoxMesh.new()
 		box.size = Vector3(w * s, h * s, d * s)
 		node.mesh = box
+		node.position = Vector3(0, h * 0.5 * s, 0)
+		var kind := String(t.get("kind", ""))
 		var mat := StandardMaterial3D.new()
-		mat.albedo_color = Color(0.45, 0.30, 0.22) if String(t.get("kind", "")) == "crate_stack" else Color(0.40, 0.38, 0.36)
-		mat.roughness = 0.92
+		if kind == "fan_barricade":
+			mat.albedo_color = Color(0.58, 0.56, 0.52)
+			mat.metallic = 0.45
+			mat.roughness = 0.65
+		elif kind == "crate_stack":
+			mat.albedo_color = Color(0.45, 0.30, 0.22)
+			mat.roughness = 0.90
+		else:
+			mat.albedo_color = Color(0.42, 0.38, 0.35)
+			mat.roughness = 0.92
 		node.material_override = mat
-		node.position = _board_to_local(float(t["x"]), h * 0.5, float(t["z"]))
-		node.rotation.y = float(t.get("rot", 0.0))
-		tabletop_root.add_child(node)
+		holder.add_child(node)
+
+		# Industrial fan/turbine detail on fan_barricade pieces
+		if kind == "fan_barricade":
+			var cyl := CylinderMesh.new()
+			cyl.top_radius = minf(h, maxf(w, d)) * 0.34 * s
+			cyl.bottom_radius = cyl.top_radius
+			cyl.height = (minf(w, d) + 0.14) * s
+			var fan := MeshInstance3D.new()
+			fan.mesh = cyl
+			fan.position = Vector3(0, h * 0.48 * s, 0)
+			if w >= d:
+				fan.rotation.x = PI * 0.5
+			else:
+				fan.rotation.z = PI * 0.5
+			var fmat := StandardMaterial3D.new()
+			fmat.albedo_color = Color(0.24, 0.22, 0.21)
+			fmat.metallic = 0.7
+			fmat.roughness = 0.45
+			fan.material_override = fmat
+			holder.add_child(fan)
+
+		_add_dynamic(holder)
 		terrain_boxes.append(t)
 
-	unit_nodes.clear()
-	unit_order.clear()
+	# Miniatures on standardized bases (25/32/40/60/90 mm)
+	var first_faction := ""
 	for u in scene_data.get("units", []):
 		var uid := String(u["id"])
 		var holder := Node3D.new()
@@ -265,7 +352,7 @@ func _build_tabletop() -> void:
 		holder.position = _board_to_local(float(u["x"]), 0.0, float(u["z"]))
 
 		var radius_in: float = (float(u.get("base_mm", 32.0)) / 25.4) * 0.5
-		var base_r := maxf(radius_in, 0.65) * s
+		var base_r := maxf(radius_in, 0.55) * s
 		var base_mesh := CylinderMesh.new()
 		base_mesh.top_radius = base_r
 		base_mesh.bottom_radius = base_r * 1.06
@@ -281,7 +368,7 @@ func _build_tabletop() -> void:
 		var arch := String(u.get("archetype", "infantry"))
 		var body := MeshInstance3D.new()
 		var body_mesh := BoxMesh.new()
-		var bh := 1.9 * s
+		var bh := 1.75 * s
 		if arch == "tank":
 			body_mesh.size = Vector3(3.4 * s, 1.4 * s, 2.4 * s)
 			body.position = Vector3(0, 0.85 * s, 0)
@@ -290,18 +377,25 @@ func _build_tabletop() -> void:
 			body_mesh.size = Vector3(1.8 * s, 3.2 * s, 1.8 * s)
 			body.position = Vector3(0, 1.7 * s, 0)
 			bh = 3.3 * s
+		elif arch == "leader":
+			body_mesh.size = Vector3(1.05 * s, 2.1 * s, 0.95 * s)
+			body.position = Vector3(0, 1.15 * s, 0)
+			bh = 2.2 * s
+		elif arch == "heavy":
+			body_mesh.size = Vector3(1.0 * s, 1.85 * s, 0.95 * s)
+			body.position = Vector3(0, 1.02 * s, 0)
+			bh = 2.0 * s
 		else:
-			body_mesh.size = Vector3(0.9 * s, 1.9 * s, 0.9 * s)
-			body.position = Vector3(0, 1.05 * s, 0)
+			body_mesh.size = Vector3(0.85 * s, 1.75 * s, 0.85 * s)
+			body.position = Vector3(0, 0.96 * s, 0)
 		body.mesh = body_mesh
 		var body_mat := StandardMaterial3D.new()
-		body_mat.albedo_color = base_mat.albedo_color.lightened(0.15)
+		body_mat.albedo_color = base_mat.albedo_color.lightened(0.14)
 		body_mat.metallic = 0.35
-		body_mat.roughness = 0.55
+		body_mat.roughness = 0.50
 		body.material_override = body_mat
 		holder.add_child(body)
 
-		# VR raycast hitbox (for Quest 3S laser pick & grip grab)
 		var hit_body := StaticBody3D.new()
 		hit_body.set_meta("unit_id", uid)
 		var col_shape := CollisionShape3D.new()
@@ -313,13 +407,16 @@ func _build_tabletop() -> void:
 		hit_body.add_child(col_shape)
 		holder.add_child(hit_body)
 
-		tabletop_root.add_child(holder)
+		_add_dynamic(holder)
 		unit_nodes[uid] = {"node": holder, "data": u}
 		unit_order.append(uid)
 
-		if selected_unit_id == "" and String(u.get("faction", "")) == "A":
+		var fac := String(u.get("faction", ""))
+		if first_faction == "":
+			first_faction = fac
+		if selected_unit_id == "" and fac == first_faction:
 			selected_unit_id = uid
-		elif target_unit_id == "" and String(u.get("faction", "")) == "B":
+		elif target_unit_id == "" and fac != first_faction:
 			target_unit_id = uid
 
 	_compute_and_display_combat()
@@ -390,7 +487,7 @@ func _compute_and_display_combat() -> void:
 	]
 	_update_status_text(line)
 	var col := Color(0.95, 0.35, 0.30) if blocked else Color(0.35, 0.90, 0.58)
-	_draw_los_ray(_board_to_local(ax, 1.8, az), _board_to_local(dx, 1.8, dz), col)
+	_draw_los_ray(_board_to_local(ax, 1.6, az), _board_to_local(dx, 1.6, dz), col)
 
 
 func _draw_los_ray(a: Vector3, b: Vector3, col: Color) -> void:

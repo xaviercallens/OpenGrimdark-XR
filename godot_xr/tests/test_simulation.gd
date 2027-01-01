@@ -19,7 +19,14 @@ func _init() -> void:
 		return
 	root.add_child(scene)
 
-	# 2. Wait one frame for _ready()
+	# 2. Wait one frame for _ready() — default landscape is Red-Forge 30x22" (14 units, 16 terrain, 1:1 MR scale)
+	await process_frame
+	print("Default Red-Forge landscape: units=%d terrain=%d scale=%.2f" % [scene.unit_nodes.size(), scene.terrain_boxes.size(), scene.board_scale])
+	if scene.unit_nodes.size() != 14 or scene.terrain_boxes.size() != 16 or absf(scene.board_scale - 1.0) > 0.01:
+		errors.append("Red-Forge default failed: units=%d terrain=%d scale=%.2f" % [scene.unit_nodes.size(), scene.terrain_boxes.size(), scene.board_scale])
+
+	# Switch to sample_army.json (60x44") for 18-duel 3-way parity check
+	scene.load_landscape("res://data/sample_army.json")
 	await process_frame
 
 	# 3. Verify army & terrain spawned

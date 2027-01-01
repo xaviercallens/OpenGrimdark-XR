@@ -31,38 +31,40 @@ from simulate_battle import los_blockers, seg_intersects_rect  # noqa: E402
 class ArchitectureTests(unittest.TestCase):
     # --- 1. Contrats de schéma & synchronisation ---
     def test_army_schema_and_sync(self) -> None:
-        src = ROOT / "data" / "sample_army.json"
-        dst = ROOT / "godot_xr" / "data" / "sample_army.json"
-        self.assertEqual(src.read_bytes(), dst.read_bytes(), "data/ and godot_xr/data/ drifted")
-        data = json.loads(src.read_text(encoding="utf-8"))
-        bw, bh = float(data["board"]["width_in"]), float(data["board"]["height_in"])
-        self.assertGreater(bw, 0)
-        self.assertGreater(bh, 0)
-        # Real-world 0.5x scale fits on a standard desk (< 1.0 m x 0.7 m)
-        self.assertLess(bw * 0.0254 * 0.5, 1.0)
-        self.assertLess(bh * 0.0254 * 0.5, 0.7)
+        for fname in ("sample_army.json", "landscape_red_forge.json"):
+            src = ROOT / "data" / fname
+            dst = ROOT / "godot_xr" / "data" / fname
+            self.assertEqual(src.read_bytes(), dst.read_bytes(), f"data/{fname} and godot_xr/data/{fname} drifted")
+            data = json.loads(src.read_text(encoding="utf-8"))
+            bw, bh = float(data["board"]["width_in"]), float(data["board"]["height_in"])
+            self.assertGreater(bw, 0)
+            self.assertGreater(bh, 0)
+            scale = float(data.get("mr_recommended_scale", 1.0 if bw <= 32.0 else 0.5))
+            # Real-world MR scale fits on a standard desk (< 1.0 m x 0.7 m)
+            self.assertLess(bw * 0.0254 * scale, 1.0)
+            self.assertLess(bh * 0.0254 * scale, 0.7)
 
-        seen_ids = set()
-        factions = set()
-        for u in data["units"]:
-            self.assertNotIn(u["id"], seen_ids, f"Duplicate unit id {u['id']}")
-            seen_ids.add(u["id"])
-            factions.add(u["faction"])
-            self.assertTrue(0 <= u["x"] <= bw and 0 <= u["z"] <= bh, f"Unit {u['id']} out of bounds")
-            self.assertGreaterEqual(u["base_mm"], 20)
-            self.assertGreaterEqual(u["models"], 1)
-            self.assertGreaterEqual(u["wounds"], 1)
-            self.assertGreaterEqual(u["toughness"], 1)
-            self.assertRegex(u["color"], r"^#[0-9a-fA-F]{6}$")
-        self.assertGreaterEqual(len(factions), 2, "Need at least 2 factions")
+            seen_ids = set()
+            factions = set()
+            for u in data["units"]:
+                self.assertNotIn(u["id"], seen_ids, f"Duplicate unit id {u['id']}")
+                seen_ids.add(u["id"])
+                factions.add(u["faction"])
+                self.assertTrue(0 <= u["x"] <= bw and 0 <= u["z"] <= bh, f"Unit {u['id']} out of bounds")
+                self.assertGreaterEqual(u["base_mm"], 20)
+                self.assertGreaterEqual(u["models"], 1)
+                self.assertGreaterEqual(u["wounds"], 1)
+                self.assertGreaterEqual(u["toughness"], 1)
+                self.assertRegex(u["color"], r"^#[0-9a-fA-F]{6}$")
+            self.assertGreaterEqual(len(factions), 2, "Need at least 2 factions")
 
-        seen_t = set()
-        for t in data["terrain"]:
-            self.assertNotIn(t["id"], seen_t)
-            seen_t.add(t["id"])
-            self.assertGreater(t["w"], 0)
-            self.assertGreater(t["d"], 0)
-            self.assertGreater(t["h"], 0)
+            seen_t = set()
+            for t in data["terrain"]:
+                self.assertNotIn(t["id"], seen_t)
+                seen_t.add(t["id"])
+                self.assertGreater(t["w"], 0)
+                self.assertGreater(t["d"], 0)
+                self.assertGreater(t["h"], 0)
 
     def test_catalog_and_licenses(self) -> None:
         cat = json.loads((ROOT / "data" / "catalog_assets.json").read_text(encoding="utf-8"))

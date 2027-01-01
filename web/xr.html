@@ -63,30 +63,39 @@
     sun.position.set(2, 4, 1.5);
     scene.add(sun);
 
-    const INCH = 0.0254 * 0.5;
     const tableGroup = new THREE.Group();
     tableGroup.position.set(0, 0.76, -0.75);
     scene.add(tableGroup);
 
-    const res = await fetch("../data/sample_army.json").catch(() => null);
+    const res = await fetch("../data/landscape_red_forge.json").catch(() => null);
     const data = res && res.ok ? await res.json() : {
-      board: { width_in: 60, height_in: 44 },
-      terrain: [{ id: "ruin", kind: "gothic_ruin", x: 30, z: 22, w: 8, d: 5, h: 6, rot: 0 }],
+      board: { width_in: 30, height_in: 22, ground_color: "#9a3524", walkways: [] },
+      mr_recommended_scale: 1.0,
+      terrain: [{ id: "ruin", kind: "gothic_ruin", x: 15, z: 11, w: 4, d: 0.6, h: 3.6, rot: 0 }],
       units: [
-        { id: "a1", faction: "A", name: "Bastion", color: "#4f8ec4", archetype: "infantry", base_mm: 32, x: 14, z: 22 },
-        { id: "b1", faction: "B", name: "Titan", color: "#c95346", archetype: "walker", base_mm: 60, x: 46, z: 22 }
+        { id: "az-6", faction: "Azur", name: "Capitaine Azur", color: "#1e4be0", archetype: "leader", base_mm: 40, x: 16.5, z: 15.2 },
+        { id: "vi-1", faction: "Viride", name: "Faucheur Viride", color: "#6f7d3a", archetype: "heavy", base_mm: 32, x: 20.9, z: 7.5 }
       ]
     };
 
+    const INCH = 0.0254 * (data.mr_recommended_scale || (data.board.width_in <= 32 ? 1.0 : 0.5));
     const bw = data.board.width_in * INCH;
     const bd = data.board.height_in * INCH;
     const slab = new THREE.Mesh(
       new THREE.BoxGeometry(bw, 0.018, bd),
-      new THREE.MeshStandardMaterial({ color: 0x222026, roughness: 0.9 })
+      new THREE.MeshStandardMaterial({ color: data.board.ground_color || 0x9a3524, roughness: 0.92 })
     );
     slab.position.y = -0.009;
     tableGroup.add(slab);
-    tableGroup.add(new THREE.GridHelper(Math.max(bw, bd), 12, 0xd4a14c, 0x3b404f));
+    for (const wk of (data.board.walkways || [])) {
+      const wm = new THREE.Mesh(
+        new THREE.BoxGeometry(wk.w * INCH, 0.003, wk.d * INCH),
+        new THREE.MeshStandardMaterial({ color: 0x524136, metalness: 0.35, roughness: 0.8 })
+      );
+      wm.position.set((wk.x - data.board.width_in / 2) * INCH, 0.0015, (wk.z - data.board.height_in / 2) * INCH);
+      tableGroup.add(wm);
+    }
+    tableGroup.add(new THREE.GridHelper(Math.max(bw, bd), 15, 0xd4a14c, 0x3b2019));
 
     for (const t of data.terrain) {
       const m = new THREE.Mesh(

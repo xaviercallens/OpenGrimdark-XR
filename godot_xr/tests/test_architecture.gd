@@ -52,29 +52,29 @@ func _init() -> void:
 	if scene.passthrough_enabled:
 		errors.append("Headless CPU mode must keep passthrough_enabled=false")
 
-	# 3. Simulate grab + move clamping invariant (attempt to drag unit out of board bounds)
-	scene.grabbed_unit_id = "a1"
+	# 3. Simulate grab + move clamping invariant on default 30x22" Red-Forge board
+	scene.grabbed_unit_id = "az-1"
 	scene.grab_controller = scene.right_controller
 	scene.right_controller.global_transform = Transform3D(
 		Basis(Vector3.RIGHT, -PI * 0.25),
 		Vector3(50.0, 2.0, 50.0)
 	)
 	scene._process(0.011)
-	var ux: float = float(scene.unit_nodes["a1"]["data"]["x"])
-	var uz: float = float(scene.unit_nodes["a1"]["data"]["z"])
-	if ux < 1.5 or ux > 58.5 or uz < 1.5 or uz > 42.5:
+	var ux: float = float(scene.unit_nodes["az-1"]["data"]["x"])
+	var uz: float = float(scene.unit_nodes["az-1"]["data"]["z"])
+	if ux < 1.5 or ux > 28.5 or uz < 1.5 or uz > 20.5:
 		errors.append("Grab clamping failed: (%.2f, %.2f)" % [ux, uz])
 	scene._on_controller_button_released("grip_click", scene.right_controller)
-	print("Grab clamping check: (%.2f, %.2f) within [1.5..58.5, 1.5..42.5]" % [ux, uz])
+	print("Grab clamping check (30x22): (%.2f, %.2f) within [1.5..28.5, 1.5..20.5]" % [ux, uz])
 
 	# 4. LoS symmetry check inside Godot (200 pseudo-random pairs)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 2027
 	for _i in range(200):
-		var ax := rng.randf_range(0.0, 60.0)
-		var az := rng.randf_range(0.0, 44.0)
-		var bx := rng.randf_range(0.0, 60.0)
-		var bz := rng.randf_range(0.0, 44.0)
+		var ax := rng.randf_range(0.0, 30.0)
+		var az := rng.randf_range(0.0, 22.0)
+		var bx := rng.randf_range(0.0, 30.0)
+		var bz := rng.randf_range(0.0, 22.0)
 		if scene._seg_blocked(ax, az, bx, bz) != scene._seg_blocked(bx, bz, ax, az):
 			errors.append("LoS asymmetry detected in Godot")
 			break
@@ -87,9 +87,9 @@ func _init() -> void:
 		errors.append("Missing JSON fallback did not produce empty units dict")
 	scene.army_json_path = orig_path
 
-	# 6. CPU throughput benchmark (10,000 Mathhammer + 10,000 LoS checks)
-	var att: Dictionary = scene.unit_nodes["a2"]["data"]
-	var defn: Dictionary = scene.unit_nodes["b3"]["data"]
+	# 6. CPU throughput benchmark (10,000 Mathhammer + 10,000 LoS checks across 16 Red-Forge terrains)
+	var att: Dictionary = scene.unit_nodes["az-6"]["data"]
+	var defn: Dictionary = scene.unit_nodes["vi-1"]["data"]
 	var t0 := Time.get_ticks_usec()
 	for _i in range(10000):
 		MathhammerLib.compute_expected(att, defn)
@@ -97,10 +97,10 @@ func _init() -> void:
 
 	var t1 := Time.get_ticks_usec()
 	for _i in range(10000):
-		scene._seg_blocked(15.0, 31.0, 38.0, 22.0)
+		scene._seg_blocked(16.5, 15.2, 20.9, 7.5)
 	var los_ms := float(Time.get_ticks_usec() - t1) / 1000.0
 
-	print("[CPU BENCH] Godot 10,000 Mathhammer: %.1f ms | 10,000 LoS (7 terrains): %.1f ms" % [mh_ms, los_ms])
+	print("[CPU BENCH] Godot 10,000 Mathhammer: %.1f ms | 10,000 LoS (16 Red-Forge terrains): %.1f ms" % [mh_ms, los_ms])
 	if mh_ms > 5000.0 or los_ms > 5000.0:
 		errors.append("CPU budget exceeded: mh=%.1f ms los=%.1f ms" % [mh_ms, los_ms])
 
