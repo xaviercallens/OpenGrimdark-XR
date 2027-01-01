@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>OpenGrimdark 40K — Table Tactique 3D Open Source</title>
+<style>
+  :root {
+    --bg: #0d0f13;
+    --panel: rgba(18, 21, 28, 0.92);
+    --border: #2c3240;
+    --text: #e6e8ef;
+    --muted: #8f98ac;
+    --accent: #d4a14c;
+    --blue: #4f8ec4;
+    --red: #c95346;
+    --ok: #55b884;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; overflow: hidden; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--bg); color: var(--text); }
+  #app { display: grid; grid-template-columns: 1fr 340px; height: 100vh; }
+  #stage-wrap { position: relative; overflow: hidden; background: radial-gradient(circle at 50% 35%, #232632, #0b0d11 75%); }
+  canvas { display: block; width: 100%; height: 100%; cursor: grab; }
+  canvas:active { cursor: grabbing; }
+  .hud-top {
+    position: absolute; top: 12px; left: 12px; display: flex; flex-wrap: wrap; gap: 8px;
+    background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px;
+    backdrop-filter: blur(8px);
+  }
+  .hud-title {
+    position: absolute; bottom: 12px; left: 12px; background: var(--panel); border: 1px solid var(--border);
+    border-radius: 8px; padding: 6px 10px; font-size: 12px; color: var(--muted);
+  }
+  .hud-title strong { color: var(--accent); }
+  button, select, label.btn {
+    background: #1d222e; color: var(--text); border: 1px solid var(--border); border-radius: 6px;
+    padding: 5px 10px; font-size: 12px; cursor: pointer; transition: 0.15s;
+  }
+  button:hover, select:hover, label.btn:hover { border-color: var(--accent); color: #fff; }
+  button.active { background: #3b2f17; border-color: var(--accent); color: var(--accent); }
+  aside {
+    background: #12151c; border-left: 1px solid var(--border); padding: 14px; overflow-y: auto;
+    display: flex; flex-direction: column; gap: 12px;
+  }
+  h1 { font-size: 16px; letter-spacing: 0.04em; color: var(--accent); text-transform: uppercase; }
+  h2 { font-size: 12px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin-bottom: 6px; }
+  .card { background: #181c25; border: 1px solid var(--border); border-radius: 8px; padding: 10px; font-size: 12px; line-height: 1.45; }
+  .unit-row {
+    display: flex; justify-content: space-between; align-items: center; padding: 6px 8px; margin-bottom: 4px;
+    border-radius: 6px; border: 1px solid transparent; cursor: pointer; background: #141821;
+  }
+  .unit-row:hover { border-color: #3e4659; }
+  .unit-row.sel { border-color: var(--accent); background: #262015; }
+  .unit-row.tgt { border-color: var(--red); background: #291819; }
+  .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; }
+  .badge { font-size: 10px; padding: 1px 6px; border-radius: 99px; border: 1px solid var(--border); color: var(--muted); }
+  .kpi-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 6px; }
+  .kpi { background: #12151c; border: 1px solid #262c38; border-radius: 6px; padding: 6px 8px; }
+  .kpi .v { font-size: 15px; font-weight: 700; color: #fff; }
+  .kpi .k { font-size: 10px; color: var(--muted); }
+  .ok { color: var(--ok); font-weight: 600; }
+  .warn { color: var(--red); font-weight: 600; }
+  .hint { font-size: 11px; color: var(--muted); }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="stage-wrap">
+    <canvas id="scene"></canvas>
+    <div class="hud-top">
+      <button id="mode-select" class="active" title="Sélectionner / Cibler (LoS & Mathhammer)">Cibler / LoS</button>
+      <button id="mode-move" title="Déplacer l'unité sélectionnée sur la table">Déplacer</button>
+      <button id="cam-tactical">Vue 3D</button>
+      <button id="cam-top">Dessus</button>
+      <button id="cam-low">Rase-mottes</button>
+      <select id="lighting" title="Ambiance lumineuse">
+        <option value="cathedral">Cathédrale (ambre)</option>
+        <option value="ash">Cendre (jour gris)</option>
+        <option value="night">Nuit industrielle</option>
+      </select>
+      <label class="btn">Importer JSON<input id="file-in" type="file" accept=".json" hidden /></label>
+      <button id="reset-btn">Réinitialiser</button>
+    </div>
+    <div class="hud-title">
+      <strong>OpenGrimdark 40K</strong> · Prototype 3D MIT (0 asset GW, 0 dépendance) · Glisser = orbite · Molette = zoom
+    </div>
+  </div>
+  <aside>
+    <div>
+      <h1>Table Tactique 3D</h1>
+      <div class="hint">Table 60×44" · Ruines gothiques procédurales · Mesure & ligne de vue en temps réel</div>
+    </div>
+
+    <div class="card">
+      <h2>Escouades sur table</h2>
+      <div id="unit-list"></div>
+    </div>
+
+    <div class="card" id="selection-card">
+      <h2>Unité sélectionnée</h2>
+      <div id="sel-info" class="hint">Cliquez une figurine pour afficher ses caractéristiques et ses portées.</div>
+    </div>
+
+    <div class="card" id="combat-card">
+      <h2>Ligne de vue & Mathhammer</h2>
+      <div id="combat-info" class="hint">Sélectionnez un attaquant, puis cliquez une unité ennemie (ou SHIFT+clic) pour mesurer la distance, vérifier la LoS et estimer les dégâts.</div>
+    </div>
+
+    <div class="card">
+      <h2>Assets 3D libres compatibles</h2>
+      <div class="hint">
+        • <strong>Quaternius</strong> (CC0) : Sci-Fi MegaKit, Animated Mech Pack, Ruins<br/>
+        • <strong>Kenney</strong> (CC0) : Space, Castle & Dungeon Kits<br/>
+        • <strong>Poly Haven / ambientCG</strong> (CC0) : HDRI sombres & PBR pierre/rouille<br/>
+        • <strong>Poly Pizza</strong> (CC0) : proxies low-poly glTF<br/>
+        Voir <code>docs/ASSETS_3D_LIBRES.md</code> et <code>docs/GITHUB_REPOS.md</code>.
+      </div>
+    </div>
+  </aside>
+</div>
+
+<script>
+const DEFAULT_SCENE = {
+  board: { width_in: 60, height_in: 44 },
+  terrain: [
+    { id: "ruin-center-n", kind: "gothic_ruin", x: 24, z: 12, w: 10, d: 6, h: 6.5, rot: 0 },
+    { id: "ruin-center-s", kind: "gothic_ruin", x: 36, z: 32, w: 10, d: 6, h: 6.5, rot: Math.PI },
+    { id: "ruin-west",     kind: "gothic_ruin", x: 12, z: 24, w: 7,  d: 8, h: 5.0, rot: Math.PI / 2 },
+    { id: "ruin-east",     kind: "gothic_ruin", x: 48, z: 20, w: 7,  d: 8, h: 5.0, rot: -Math.PI / 2 },
+    { id: "bunker-nw",     kind: "crate_stack", x: 17, z: 11, w: 4,  d: 3, h: 2.2, rot: 0.25 },
+    { id: "bunker-se",     kind: "crate_stack", x: 43, z: 33, w: 4,  d: 3, h: 2.2, rot: -0.2 },
+    { id: "pillar-a",      kind: "pillar",      x: 30, z: 22, w: 3,  d: 3, h: 7.5, rot: 0 }
+  ],
+  units: [
+    { id: "a1", faction: "A", name: "Escouade Bastion Alpha", archetype: "infantry", color: "#4f8ec4", base_mm: 32, models: 5, x: 10, z: 14, move_in: 6, range_in: 24, attacks: 10, bs: 3, strength: 4, ap: -1, damage: 1, toughness: 4, save: 3, invuln: null, wounds: 2, fnp: null },
+    { id: "a2", faction: "A", name: "Marcheur Aegis-IV",      archetype: "walker",   color: "#3f7ab0", base_mm: 60, models: 1, x: 15, z: 31, move_in: 8, range_in: 36, attacks: 4,  bs: 3, strength: 9, ap: -2, damage: 3, toughness: 8, save: 2, invuln: 5,    wounds: 10, fnp: null },
+    { id: "a3", faction: "A", name: "Char Lourd Fer-Noir",    archetype: "tank",     color: "#2f6494", base_mm: 90, models: 1, x: 7,  z: 24, move_in: 10, range_in: 48, attacks: 6, bs: 3, strength: 10, ap: -3, damage: 3, toughness: 11, save: 2, invuln: null, wounds: 12, fnp: null },
+    { id: "b1", faction: "B", name: "Meute Cendre-V",         archetype: "swarm",    color: "#c95346", base_mm: 25, models: 10, x: 49, z: 28, move_in: 7, range_in: 18, attacks: 20, bs: 4, strength: 4, ap: 0, damage: 1, toughness: 3, save: 5, invuln: null, wounds: 1, fnp: 6 },
+    { id: "b2", faction: "B", name: "Titan de Siège Korr",    archetype: "walker",   color: "#b03d32", base_mm: 60, models: 1, x: 44, z: 12, move_in: 8, range_in: 36, attacks: 5,  bs: 3, strength: 10, ap: -2, damage: 3, toughness: 9, save: 3, invuln: 5, wounds: 12, fnp: 6 },
+    { id: "b3", faction: "B", name: "Garde Écarlate",         archetype: "infantry", color: "#d96a5d", base_mm: 40, models: 3, x: 38, z: 22, move_in: 6, range_in: 24, attacks: 9,  bs: 3, strength: 5, ap: -2, damage: 2, toughness: 5, save: 2, invuln: 4, wounds: 3, fnp: null }
+  ]
+};
+
+const LIGHTS = {
+  cathedral: { bg1: "#2c241d", bg2: "#0a090c", board: "#1e1d20", grid: "rgba(212,161,76,0.16)", sun: [0.45, 0.82, 0.35], wall: [104, 96, 88], wallDark: [48, 44, 42], accent: "#d4a14c" },
+  ash:       { bg1: "#3b424c", bg2: "#16191f", board: "#2a2e33", grid: "rgba(220,230,240,0.16)", sun: [0.55, 0.78, 0.30], wall: [130, 134, 138], wallDark: [66, 70, 76], accent: "#a8c7e0" },
+  night:     { bg1: "#141d2e", bg2: "#05070c", board: "#111620", grid: "rgba(96,178,255,0.18)", sun: [0.35, 0.85, 0.40], wall: [72, 86, 112], wallDark: [26, 33, 46], accent: "#6cb8ff" }
+};
+
+let state = structuredClone(DEFAULT_SCENE);
+let selectedId = "a1";
+let targetId = "b3";
+let mode = "select";
+let lightKey = "cathedral";
+const cam = { yaw: -0.62, pitch: 0.72, dist: 72 };
+let drag = null;
+let dragMoved = false;
+
+const canvas = document.getElementById("scene");
+const ctx = canvas.getContext("2d");
+
+function resize() {
+  const r = canvas.parentElement.getBoundingClientRect();
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  canvas.width = Math.max(1, Math.floor(r.width * dpr));
+  canvas.height = Math.max(1, Math.floor(r.height * dpr));
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+window.addEventListener("resize", () => { resize(); draw(); });
+
+function boardCenter() {
+  return { cx: state.board.width_in / 2, cz: state.board.height_in / 2 };
+}
+
+function project(x, y, z) {
+  const { cx, cz } = boardCenter();
+  const px = x - cx, py = y, pz = z - cz;
+  const cy = Math.cos(cam.yaw), sy = Math.sin(cam.yaw);
+  const cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch);
+  const x1 = px * cy - pz * sy;
+  const z1 = px * sy + pz * cy;
+  const y2 = py * cp - z1 * sp;
+  const z2 = py * sp + z1 * cp + cam.dist;
+  const w = canvas.parentElement.clientWidth;
+  const h = canvas.parentElement.clientHeight;
+  const f = Math.min(w, h) * 0.92;
+  if (z2 <= 1) return null;
+  return { x: w / 2 + (x1 * f) / z2, y: h / 2 - (y2 * f) / z2, z: z2, s: f / z2 };
+}
+
+function screenToBoard(sx, sy) {
+  const w = canvas.parentElement.clientWidth;
+  const h = canvas.parentElement.clientHeight;
+  const f = Math.min(w, h) * 0.92;
+  const nx = (sx - w / 2) / f;
+  const ny = -(sy - h / 2) / f;
+  const cy = Math.cos(cam.yaw), syaw = Math.sin(cam.yaw);
+  const cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch);
+  // Ray in camera space: (nx, ny, 1); intersect y=0 plane
+  const camOrigin = { x: 0, y: 0, z: -cam.dist };
+  // Plane normal in world is (0,1,0); transform to camera space:
+  const nyC = cp, nzC = sp;
+  const denom = ny * nyC + 1 * nzC;
+  if (Math.abs(denom) < 1e-4) return null;
+  const t = -(camOrigin.z * nzC) / denom;
+  if (t <= 0) return null;
+  const x1 = nx * t;
+  const y2 = ny * t;
+  const z2 = camOrigin.z + t;
+  const z1 = z2 * cp - y2 * sp;
+  const { cx, cz } = boardCenter();
+  return {
+    x: x1 * cy + z1 * syaw + cx,
+    z: -x1 * syaw + z1 * cy + cz
+  };
+}
+
+function shadeRGB(base, dark, factor) {
+  const k = Math.max(0, Math.min(1, factor));
+  return `rgb(${Math.round(dark[0] + (base[0] - dark[0]) * k)},${Math.round(dark[1] + (base[1] - dark[1]) * k)},${Math.round(dark[2] + (base[2] - dark[2]) * k)})`;
+}
+
+function boxFaces(cx, cy0, cz, w, h, d, rot, colorBase, colorDark, stroke) {
+  const hw = w / 2, hd = d / 2;
+  const cr = Math.cos(rot), sr = Math.sin(rot);
+  const corners = [
+    [-hw, 0, -hd], [hw, 0, -hd], [hw, 0, hd], [-hw, 0, hd],
+    [-hw, h, -hd], [hw, h, -hd], [hw, h, hd], [-hw, h, hd]
+  ].map(([lx, ly, lz]) => [cx + lx * cr - lz * sr, cy0 + ly, cz + lx * sr + lz * cr]);
+
+  const defs = [
+    { idx: [4, 5, 6, 7], n: [0, 1, 0] },
+    { idx: [0, 1, 5, 4], n: [sr, 0, -cr] },
+    { idx: [1, 2, 6, 5], n: [cr, 0, sr] },
+    { idx: [2, 3, 7, 6], n: [-sr, 0, cr] },
+    { idx: [3, 0, 4, 7], n: [-cr, 0, -sr] }
+  ];
+  const sun = LIGHTS[lightKey].sun;
+  const out = [];
+  for (const df of defs) {
+    const pts = df.idx.map(i => project(corners[i][0], corners[i][1], corners[i][2]));
+    if (pts.some(p => !p)) continue;
+    const avgZ = pts.reduce((a, p) => a + p.z, 0) / 4;
+    const dot = Math.max(0, df.n[0] * sun[0] + df.n[1] * sun[1] + df.n[2] * sun[2]);
+    const lum = 0.25 + 0.75 * dot;
+    out.push({ z: avgZ, pts, fill: shadeRGB(colorBase, colorDark, lum), stroke });
+  }
+  return out;
+}
+
+function buildTerrainPrimitives(L) {
+  const prims = [];
+  for (const t of state.terrain) {
+    if (t.kind === "gothic_ruin") {
+      // Base plinth
+      prims.push(...boxFaces(t.x, 0, t.z, t.w, 0.45, t.d, t.rot, L.wall, L.wallDark, "rgba(0,0,0,0.45)"));
+      const cr = Math.cos(t.rot), sr = Math.sin(t.rot);
+      const local = (lx, lz) => [t.x + lx * cr - lz * sr, t.z + lx * sr + lz * cr];
+      // Two tall corner buttresses & broken wall segments (gothic silhouette)
+      const segs = [
+        [-t.w * 0.42, -t.d * 0.40, t.w * 0.16, t.d * 0.18, t.h],
+        [-t.w * 0.10, -t.d * 0.40, t.w * 0.42, t.d * 0.14, t.h * 0.72],
+        [ t.w * 0.36, -t.d * 0.40, t.w * 0.22, t.d * 0.18, t.h * 0.92],
+        [-t.w * 0.42,  t.d * 0.05, t.w * 0.14, t.d * 0.65, t.h * 0.56],
+        [ t.w * 0.40,  t.d * 0.02, t.w * 0.12, t.d * 0.35, t.h * 0.36]
+      ];
+      for (const [lx, lz, w, d, h] of segs) {
+        const [wx, wz] = local(lx, lz);
+        prims.push(...boxFaces(wx, 0.45, wz, w, h, d, t.rot, L.wall, L.wallDark, "rgba(0,0,0,0.5)"));
+      }
+      // Arch lintel & spire accent
+      const [ax, az] = local(-t.w * 0.03, -t.d * 0.40);
+      prims.push(...boxFaces(ax, t.h * 0.68, az, t.w * 0.76, 0.65, t.d * 0.16, t.rot, L.wall, L.wallDark, "rgba(212,161,76,0.22)"));
+    } else if (t.kind === "crate_stack") {
+      prims.push(...boxFaces(t.x, 0, t.z, t.w, t.h, t.d, t.rot, [120, 82, 58], [46, 32, 24], "rgba(0,0,0,0.55)"));
+      prims.push(...boxFaces(t.x - 0.5, t.h, t.z + 0.1, t.w * 0.5, t.h * 0.75, t.d * 0.6, t.rot + 0.2, [138, 94, 62], [54, 36, 26], "rgba(0,0,0,0.5)"));
+    } else {
+      prims.push(...boxFaces(t.x, 0, t.z, t.w, t.h, t.d, t.rot, L.wall, L.wallDark, "rgba(212,161,76,0.3)"));
+      prims.push(...boxFaces(t.x, t.h, t.z, t.w * 1.18, 0.6, t.d * 1.18, t.rot, [146, 128, 102], L.wallDark, "rgba(0,0,0,0.45)"));
+    }
+  }
+  return prims;
+}
+
+function hexToRgb(hex) {
+  const n = parseInt(hex.slice(1), 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+
+function unitRadiusIn(u) {
+  return (u.base_mm / 25.4) / 2;
+}
+
+function drawRing(cx, cz, radius, stroke, fill = null, dash = []) {
+  const segs = 40;
+  ctx.save();
+  ctx.setLineDash(dash);
+  ctx.beginPath();
+  let ok = false;
+  for (let i = 0; i <= segs; i++) {
+    const a = (i / segs) * Math.PI * 2;
+    const p = project(cx + Math.cos(a) * radius, 0.06, cz + Math.sin(a) * radius);
+    if (!p) continue;
+    if (!ok) { ctx.moveTo(p.x, p.y); ok = true; } else ctx.lineTo(p.x, p.y);
+  }
+  if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+  ctx.strokeStyle = stroke;
+  ctx.lineWidth = 1.6;
+  ctx.stroke();
+  ctx.restore();
+}
+
+function segIntersectsRect(ax, az, bx, bz, t) {
+  // Transform segment into terrain local AABB
+  const cr = Math.cos(-t.rot), sr = Math.sin(-t.rot);
+  const toL = (x, z) => {
+    const dx = x - t.x, dz = z - t.z;
+    return [dx * cr - dz * sr, dx * sr + dz * cr];
+  };
+  const [x0, y0] = toL(ax, az);
+  const [x1, y1] = toL(bx, bz);
+  const hx = t.w / 2, hy = t.d / 2;
+  let t0 = 0, t1 = 1;
+  const dx = x1 - x0, dy = y1 - y0;
+  for (const [p, q] of [[-dx, x0 + hx], [dx, hx - x0], [-dy, y0 + hy], [dy, hy - y0]]) {
+    if (Math.abs(p) < 1e-9) { if (q < 0) return false; }
+    else {
+      const r = q / p;
+      if (p < 0) { if (r > t1) return false; if (r > t0) t0 = r; }
+      else { if (r < t0) return false; if (r < t1) t1 = r; }
+    }
+  }
+  return t0 <= t1;
+}
+
+function checkLoS(u, v) {
+  const blockers = [];
+  for (const t of state.terrain) {
+    if (t.h >= 3.0 && segIntersectsRect(u.x, u.z, v.x, v.z, t)) blockers.push(t.id);
+  }
+  return blockers;
+}
+
+function mathhammer(att, def) {
+  const woundT = att.strength >= 2 * def.toughness ? 2 :
+                 att.strength > def.toughness ? 3 :
+                 att.strength === def.toughness ? 4 :
+                 2 * att.strength <= def.toughness ? 6 : 5;
+  const d6 = t => t <= 2 ? 5 / 6 : t > 6 ? 0 : (7 - t) / 6;
+  const modSave = def.save - (att.ap < 0 ? att.ap : 0);
+  const bestSave = def.invuln ? Math.min(modSave, def.invuln) : modSave;
+  const pHit = d6(att.bs);
+  const pWound = d6(woundT);
+  const pUnsaved = pHit * pWound * (1 - (bestSave <= 6 ? d6(bestSave) : 0));
+  const fnpFail = def.fnp ? (1 - d6(def.fnp)) : 1;
+  const expUnsaved = att.attacks * pUnsaved;
+  const expDmg = expUnsaved * att.damage * fnpFail;
+  const shotsToKill = def.fnp ? Math.max(1, def.wounds / (att.damage * fnpFail)) : Math.ceil(def.wounds / Math.max(1, att.damage));
+  const expKills = expUnsaved / shotsToKill;
+  return { woundT, bestSave, expHits: att.attacks * pHit, expWounds: att.attacks * pHit * pWound, expDmg, expKills };
+}
+
+function draw() {
+  const w = canvas.parentElement.clientWidth;
+  const h = canvas.parentElement.clientHeight;
+  const L = LIGHTS[lightKey];
+  const grad = ctx.createRadialGradient(w * 0.5, h * 0.35, 30, w * 0.5, h * 0.5, Math.max(w, h) * 0.72);
+  grad.addColorStop(0, L.bg1);
+  grad.addColorStop(1, L.bg2);
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, w, h);
+
+  // Draw board surface
+  const bc = [
+    project(0, 0, 0), project(state.board.width_in, 0, 0),
+    project(state.board.width_in, 0, state.board.height_in), project(0, 0, state.board.height_in)
+  ];
+  if (bc.every(Boolean)) {
+    ctx.beginPath();
+    bc.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y));
+    ctx.closePath();
+    ctx.fillStyle = L.board;
+    ctx.fill();
+    ctx.strokeStyle = L.accent;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // Deployment zones tint
+    const dzA = [project(0, 0.02, 0), project(14, 0.02, 0), project(14, 0.02, state.board.height_in), project(0, 0.02, state.board.height_in)];
+    const dzB = [project(state.board.width_in - 14, 0.02, 0), project(state.board.width_in, 0.02, 0), project(state.board.width_in, 0.02, state.board.height_in), project(state.board.width_in - 14, 0.02, state.board.height_in)];
+    if (dzA.every(Boolean)) { ctx.beginPath(); dzA.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)); ctx.closePath(); ctx.fillStyle = "rgba(79,142,196,0.09)"; ctx.fill(); }
+    if (dzB.every(Boolean)) { ctx.beginPath(); dzB.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)); ctx.closePath(); ctx.fillStyle = "rgba(201,83,70,0.09)"; ctx.fill(); }
+
+    // 4" tactical grid
+    ctx.strokeStyle = L.grid;
+    ctx.lineWidth = 1;
+    for (let x = 4; x < state.board.width_in; x += 4) {
+      const a = project(x, 0.01, 0), b = project(x, 0.01, state.board.height_in);
+      if (a && b) { ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); }
+    }
+    for (let z = 4; z < state.board.height_in; z += 4) {
+      const a = project(0, 0.01, z), b = project(state.board.width_in, 0.01, z);
+      if (a && b) { ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); }
+    }
+  }
+
+  // Movement & range rings for selected unit
+  const sel = state.units.find(u => u.id === selectedId);
+  if (sel) {
+    drawRing(sel.x, sel.z, sel.move_in, "rgba(85,184,132,0.8)", "rgba(85,184,132,0.07)", [5, 4]);
+    drawRing(sel.x, sel.z, Math.min(sel.range_in, 48), "rgba(212,161,76,0.45)", null, [8, 6]);
+  }
+
+  // Collect painter-sorted 3D faces (terrain + procedural units)
+  const prims = buildTerrainPrimitives(L);
+  for (const u of state.units) {
+    const rgb = hexToRgb(u.color);
+    const dark = [Math.round(rgb[0] * 0.35), Math.round(rgb[1] * 0.35), Math.round(rgb[2] * 0.35)];
+    if (u.archetype === "tank") {
+      prims.push(...boxFaces(u.x, 0.25, u.z, 3.8, 1.4, 2.6, 0, rgb, dark, "rgba(0,0,0,0.5)"));
+      prims.push(...boxFaces(u.x, 1.65, u.z, 1.9, 0.9, 1.8, 0.1, rgb, dark, "rgba(255,255,255,0.2)"));
+      prims.push(...boxFaces(u.x + 1.7, 1.95, u.z + 0.15, 2.0, 0.35, 0.35, 0.1, [160, 165, 175], [60, 62, 68], "rgba(0,0,0,0.5)"));
+    } else if (u.archetype === "walker") {
+      prims.push(...boxFaces(u.x, 0.25, u.z - 0.7, 0.85, 1.7, 0.85, 0, dark, [20, 20, 24], "rgba(0,0,0,0.5)"));
+      prims.push(...boxFaces(u.x, 0.25, u.z + 0.7, 0.85, 1.7, 0.85, 0, dark, [20, 20, 24], "rgba(0,0,0,0.5)"));
+      prims.push(...boxFaces(u.x, 1.8, u.z, 2.0, 1.9, 2.2, 0.1, rgb, dark, "rgba(255,255,255,0.25)"));
+      prims.push(...boxFaces(u.x + 1.1, 2.4, u.z + 1.1, 1.8, 0.55, 0.55, 0.1, [185, 185, 190], [60, 62, 68], "rgba(0,0,0,0.5)"));
+    } else {
+      const n = Math.min(u.models, u.archetype === "swarm" ? 7 : 5);
+      for (let i = 0; i < n; i++) {
+        const a = (i / n) * Math.PI * 2;
+        const r = n === 1 ? 0 : (u.archetype === "swarm" ? 1.5 : 1.35);
+        const mx = u.x + Math.cos(a) * r;
+        const mz = u.z + Math.sin(a) * r;
+        const mh = u.archetype === "swarm" ? 1.35 : 1.9;
+        prims.push(...boxFaces(mx, 0.2, mz, 0.65, mh, 0.65, 0.2 * i, rgb, dark, "rgba(0,0,0,0.45)"));
+        prims.push(...boxFaces(mx, 0.2 + mh, mz, 0.42, 0.42, 0.42, 0.2 * i, [215, 200, 175], dark, "rgba(0,0,0,0.4)"));
+      }
+    }
+    // Base ring on board
+    const isSel = u.id === selectedId, isTgt = u.id === targetId;
+    drawRing(
+      u.x, u.z, Math.max(1.2, unitRadiusIn(u) + (u.models > 1 ? 1.15 : 0.45)),
+      isSel ? "#d4a14c" : isTgt ? "#ff5c4d" : u.color,
+      isSel ? "rgba(212,161,76,0.22)" : isTgt ? "rgba(255,92,77,0.20)" : "rgba(0,0,0,0.35)"
+    );
+  }
+
+  prims.sort((a, b) => b.z - a.z);
+  for (const f of prims) {
+    ctx.beginPath();
+    f.pts.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y));
+    ctx.closePath();
+    ctx.fillStyle = f.fill;
+    ctx.fill();
+    if (f.stroke) { ctx.strokeStyle = f.stroke; ctx.lineWidth = 0.8; ctx.stroke(); }
+  }
+
+  // LoS ray & distance label
+  const tgt = state.units.find(u => u.id === targetId);
+  if (sel && tgt && sel.id !== tgt.id) {
+    const blocked = checkLoS(sel, tgt);
+    const p1 = project(sel.x, 1.8, sel.z);
+    const p2 = project(tgt.x, 1.8, tgt.z);
+    if (p1 && p2) {
+      ctx.save();
+      ctx.strokeStyle = blocked.length ? "#ff5c4d" : "#55e399";
+      ctx.lineWidth = 2.4;
+      ctx.setLineDash(blocked.length ? [6, 5] : []);
+      ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
+      const dist = Math.hypot(sel.x - tgt.x, sel.z - tgt.z);
+      const midx = (p1.x + p2.x) / 2, midy = (p1.y + p2.y) / 2 - 10;
+      ctx.fillStyle = "rgba(10,12,16,0.88)";
+      ctx.strokeStyle = blocked.length ? "#ff5c4d" : "#55e399";
+      ctx.setLineDash([]);
+      ctx.fillRect(midx - 44, midy - 12, 88, 22);
+      ctx.strokeRect(midx - 44, midy - 12, 88, 22);
+      ctx.fillStyle = "#fff";
+      ctx.font = "bold 11px system-ui";
+      ctx.textAlign = "center";
+      ctx.fillText(`${dist.toFixed(1)}" ${blocked.length ? "BLOQUÉ" : "LoS OK"}`, midx, midy + 3);
+      ctx.restore();
+    }
+  }
+
+  // Unit labels
+  ctx.font = "bold 11px system-ui";
+  ctx.textAlign = "center";
+  for (const u of state.units) {
+    const p = project(u.x, u.archetype === "walker" ? 4.4 : u.archetype === "tank" ? 3.2 : 2.9, u.z);
+    if (!p) continue;
+    const tw = ctx.measureText(u.name).width + 10;
+    ctx.fillStyle = "rgba(12,14,20,0.82)";
+    ctx.fillRect(p.x - tw / 2, p.y - 11, tw, 17);
+    ctx.fillStyle = u.id === selectedId ? "#f2c66d" : u.id === targetId ? "#ff8275" : "#dce1ec";
+    ctx.fillText(u.name, p.x, p.y + 2);
+  }
+}
+
+function updateUI() {
+  const ul = document.getElementById("unit-list");
+  ul.innerHTML = state.units.map(u => {
+    const cls = u.id === selectedId ? "sel" : u.id === targetId ? "tgt" : "";
+    return `<div class="unit-row ${cls}" data-id="${u.id}">
+      <span><span class="dot" style="background:${u.color}"></span>${u.name}</span>
+      <span class="badge">${u.faction} · ${u.models}×</span>
+    </div>`;
+  }).join("");
+  ul.querySelectorAll(".unit-row").forEach(el => {
+    el.addEventListener("click", () => {
+      const id = el.dataset.id;
+      const clicked = state.units.find(u => u.id === id);
+      const sel = state.units.find(u => u.id === selectedId);
+      if (sel && clicked && clicked.faction !== sel.faction) targetId = id;
+      else selectedId = id;
+      updateUI(); draw();
+    });
+  });
+
+  const sel = state.units.find(u => u.id === selectedId);
+  document.getElementById("sel-info").innerHTML = sel ? `
+    <strong>${sel.name}</strong> <span class="badge">Camp ${sel.faction}</span><br/>
+    M ${sel.move_in}" · Portée ${sel.range_in}" · Socle ${sel.base_mm} mm · ${sel.models} fig.<br/>
+    <div class="kpi-grid">
+      <div class="kpi"><div class="v">${sel.attacks} · ${sel.bs}+</div><div class="k">Attaques / CT</div></div>
+      <div class="kpi"><div class="v">F${sel.strength} · PA${sel.ap} · D${sel.damage}</div><div class="k">Profil d'arme</div></div>
+      <div class="kpi"><div class="v">E${sel.toughness} · ${sel.save}+${sel.invuln ? "/" + sel.invuln + "++" : ""}</div><div class="k">Endurance / Svg</div></div>
+      <div class="kpi"><div class="v">${sel.wounds} PV${sel.fnp ? " · FNP " + sel.fnp + "+" : ""}</div><div class="k">Résilience</div></div>
+    </div>` : "Aucune unité sélectionnée.";
+
+  const tgt = state.units.find(u => u.id === targetId);
+  if (sel && tgt && sel.id !== tgt.id) {
+    const dist = Math.hypot(sel.x - tgt.x, sel.z - tgt.z);
+    const blocked = checkLoS(sel, tgt);
+    const inRange = dist <= sel.range_in;
+    const mh = mathhammer(sel, tgt);
+    document.getElementById("combat-info").innerHTML = `
+      <strong>${sel.name}</strong> → <strong>${tgt.name}</strong><br/>
+      Distance : <strong>${dist.toFixed(1)}"</strong> (${inRange ? '<span class="ok">à portée</span>' : '<span class="warn">hors portée</span>'})<br/>
+      LoS : ${blocked.length ? `<span class="warn">bloquée (${blocked.join(", ")})</span>` : '<span class="ok">dégagée</span>'}
+      <div class="kpi-grid">
+        <div class="kpi"><div class="v">${mh.expHits.toFixed(2)} → ${mh.expWounds.toFixed(2)}</div><div class="k">Touches → Blessures (${mh.woundT}+)</div></div>
+        <div class="kpi"><div class="v">${mh.bestSave <= 6 ? mh.bestSave + "+" : "aucune"}</div><div class="k">Meilleure svg</div></div>
+        <div class="kpi"><div class="v">${mh.expDmg.toFixed(2)} PV</div><div class="k">Dégâts espérés</div></div>
+        <div class="kpi"><div class="v">${mh.expKills.toFixed(2)} fig.</div><div class="k">Pertes estimées</div></div>
+      </div>`;
+  }
+}
+
+function pickUnit(sx, sy) {
+  let best = null, bestD = 32;
+  for (const u of state.units) {
+    const p = project(u.x, 1.2, u.z);
+    if (!p) continue;
+    const d = Math.hypot(p.x - sx, p.y - sy);
+    if (d < bestD) { bestD = d; best = u; }
+  }
+  return best;
+}
+
+canvas.addEventListener("pointerdown", e => { drag = { x: e.clientX, y: e.clientY, yaw: cam.yaw, pitch: cam.pitch }; dragMoved = false; });
+window.addEventListener("pointermove", e => {
+  if (!drag) return;
+  const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+  if (Math.hypot(dx, dy) > 4) dragMoved = true;
+  cam.yaw = drag.yaw + dx * 0.007;
+  cam.pitch = Math.max(0.22, Math.min(1.48, drag.pitch + dy * 0.007));
+  draw();
+});
+window.addEventListener("pointerup", e => {
+  if (!drag) return;
+  const wasClick = !dragMoved;
+  drag = null;
+  if (!wasClick) return;
+  const rect = canvas.getBoundingClientRect();
+  const sx = e.clientX - rect.left, sy = e.clientY - rect.top;
+  if (mode === "move") {
+    const sel = state.units.find(u => u.id === selectedId);
+    const pt = screenToBoard(sx, sy);
+    if (sel && pt) {
+      sel.x = Math.max(2, Math.min(state.board.width_in - 2, pt.x));
+      sel.z = Math.max(2, Math.min(state.board.height_in - 2, pt.z));
+      updateUI(); draw();
+    }
+    return;
+  }
+  const hit = pickUnit(sx, sy);
+  if (hit) {
+    const sel = state.units.find(u => u.id === selectedId);
+    if (e.shiftKey || (sel && hit.faction !== sel.faction)) targetId = hit.id;
+    else selectedId = hit.id;
+    updateUI(); draw();
+  }
+});
+canvas.addEventListener("wheel", e => {
+  e.preventDefault();
+  cam.dist = Math.max(28, Math.min(130, cam.dist + e.deltaY * 0.05));
+  draw();
+}, { passive: false });
+
+document.getElementById("mode-select").onclick = () => { mode = "select"; document.getElementById("mode-select").classList.add("active"); document.getElementById("mode-move").classList.remove("active"); };
+document.getElementById("mode-move").onclick = () => { mode = "move"; document.getElementById("mode-move").classList.add("active"); document.getElementById("mode-select").classList.remove("active"); };
+document.getElementById("cam-tactical").onclick = () => { cam.yaw = -0.62; cam.pitch = 0.72; cam.dist = 72; draw(); };
+document.getElementById("cam-top").onclick = () => { cam.yaw = 0; cam.pitch = 1.46; cam.dist = 82; draw(); };
+document.getElementById("cam-low").onclick = () => { cam.yaw = -0.35; cam.pitch = 0.28; cam.dist = 56; draw(); };
+document.getElementById("lighting").onchange = e => { lightKey = e.target.value; draw(); };
+document.getElementById("reset-btn").onclick = () => { state = structuredClone(DEFAULT_SCENE); selectedId = "a1"; targetId = "b3"; updateUI(); draw(); };
+document.getElementById("file-in").onchange = async e => {
+  const f = e.target.files[0];
+  if (!f) return;
+  try {
+    const data = JSON.parse(await f.text());
+    if (!data.board || !Array.isArray(data.units) || !Array.isArray(data.terrain)) throw new Error("Format invalide");
+    state = data;
+    selectedId = state.units[0]?.id ?? null;
+    targetId = state.units.find(u => u.faction !== state.units[0]?.faction)?.id ?? null;
+    updateUI(); draw();
+  } catch (err) {
+    alert("Erreur d'import JSON : " + err.message);
+  }
+};
+
+resize();
+updateUI();
+draw();
+</script>
+</body>
+</html>

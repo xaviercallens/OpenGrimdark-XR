@@ -1,0 +1,32 @@
+{
+  "schema": "open-grimdark.catalog/1.0",
+  "verified_utc": "2027-01-01",
+  "github_repos": [
+    { "repo": "drwhut/tabletop-club", "stars": 1517, "license": "MIT", "category": "tabletop-3d-godot", "url": "https://github.com/drwhut/tabletop-club" },
+    { "repo": "TesseractCat/bg3d", "stars": 76, "license": "NOASSERTION", "category": "tabletop-3d-threejs-rust", "url": "https://github.com/TesseractCat/bg3d" },
+    { "repo": "RobRendell/gTove", "stars": 65, "license": "MIT", "category": "tabletop-3d-web", "url": "https://github.com/RobRendell/gTove" },
+    { "repo": "rweyrauch/PrettyScribe", "stars": 63, "license": "ISC", "category": "roster-formatter", "url": "https://github.com/rweyrauch/PrettyScribe" },
+    { "repo": "wn-mitch/40kdc-data", "stars": 51, "license": "NOASSERTION", "category": "data-schema", "url": "https://github.com/wn-mitch/40kdc-data" },
+    { "repo": "skyloutyr/VTT", "stars": 26, "license": "MIT", "category": "tabletop-3d-self-hosted", "url": "https://github.com/skyloutyr/VTT" },
+    { "repo": "EshanPrakash/openhammer-api", "stars": 22, "license": "MIT", "category": "api-mcp", "url": "https://github.com/EshanPrakash/openhammer-api" },
+    { "repo": "fjlaubscher/depot", "stars": 15, "license": "MIT", "category": "companion-pwa", "url": "https://github.com/fjlaubscher/depot" },
+    { "repo": "gregario/warhammer-oracle", "stars": 15, "license": "MIT", "category": "mcp", "url": "https://github.com/gregario/warhammer-oracle" },
+    { "repo": "JamesonRGrieve/wh40k-ttrpg-foundry-vtt", "stars": 10, "license": "AGPL-3.0", "category": "vtt-rpg", "url": "https://github.com/JamesonRGrieve/wh40k-ttrpg-foundry-vtt" },
+    { "repo": "DutchMaxwell/Niemandsland", "stars": 9, "license": "MIT", "category": "opr-tabletop-3d", "url": "https://github.com/DutchMaxwell/Niemandsland" },
+    { "repo": "narfman0/grimtable", "stars": 0, "license": "MIT", "category": "rules-engine-rust-wasm", "url": "https://github.com/narfman0/grimtable" },
+    { "repo": "HxCSYxC/iron-requiem", "stars": 0, "license": "MIT", "category": "browser-skirmish", "url": "https://github.com/HxCSYxC/iron-requiem" },
+    { "repo": "cogpunk/mathhammer", "stars": 1, "license": "Apache-2.0", "category": "mathhammer-java", "url": "https://github.com/cogpunk/mathhammer" },
+    { "repo": "brad-arnett/mathhammer", "stars": 6, "license": "GPL-3.0", "category": "mathhammer-python", "url": "https://github.com/brad-arnett/mathhammer" }
+  ],
+  "free_3d_sources": [
+    { "name": "Quaternius (Modular Sci-Fi MegaKit, Animated Mech Pack, Ruins)", "license": "CC0-1.0", "formats": ["glTF", "FBX", "OBJ"], "url": "https://quaternius.com/" },
+    { "name": "Kenney (Space Kit, Castle Kit, Dungeon Kit, City Industrial)", "license": "CC0-1.0", "formats": ["glTF", "FBX", "OBJ"], "url": "https://kenney.nl/assets?t=3d" },
+    { "name": "Poly Pizza (CC0 filter)", "license": "CC0-1.0", "formats": ["glTF", "OBJ"], "url": "https://poly.pizza/" },
+    { "name": "Poly Haven (HDRIs, PBR textures, scanned models)", "license": "CC0-1.0", "formats": ["EXR", "HDR", "PNG", "glTF"], "url": "https://polyhaven.com/" },
+    { "name": "ambientCG (PBR gothic stone, rust, sci-fi panels)", "license": "CC0-1.0", "formats": ["PNG", "JPG"], "url": "https://ambientcg.com/" },
+    { "name": "OpenGameArt (filter CC0 / CC-BY)", "license": "CC0/CC-BY", "formats": ["OBJ", "FBX", "glTF", "BLEND"], "url": "https://opengameart.org/" },
+    { "name": "Sketchfab (Downloadable CC0 / CC-BY)", "license": "CC0/CC-BY", "formats": ["glTF", "USDZ"], "url": "https://sketchfab.com/features/free-3d-models" },
+    { "name": "Printables (OpenLOCK/OpenForge gothic ruins)", "license": "CC-BY/varies", "formats": ["STL", "3MF"], "url": "https://www.printables.com/" },
+    { "name": "Thingiverse (Terrain4Print gothic ruins)", "license": "CC-BY/varies", "formats": ["STL"], "url": "https://www.thingiverse.com/" }
+  ]
+}
