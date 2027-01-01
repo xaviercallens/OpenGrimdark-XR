@@ -135,6 +135,9 @@ class ArchitectureTests(unittest.TestCase):
         self.assertNotIn("https://", idx, "web/index.html must stay 100% offline/self-contained")
         self.assertNotIn("https://", p2d, "web/play2d.html must stay 100% offline/self-contained")
         self.assertIn("Forge Rouge", p2d)
+        for fac in ("Azur", "Viride", "Carapace", "Acier"):
+            self.assertIn(fac, p2d, f"Missing 2-4 player faction {fac} in web/play2d.html")
+        self.assertIn("buildBoardTexture", p2d)
         self.assertIn("immersive-ar", xr)
         self.assertIn("immersive-vr", xr)
         self.assertIn("renderer.xr.enabled = true", xr)

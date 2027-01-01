@@ -12,7 +12,8 @@ Projet **open source (licence MIT)** combinant **jeu de plateau tactique *grimda
 | Chemin | Description |
 |---|---|
 | [`godot_xr/`](godot_xr/) | **Projet Godot 4.7.1 OpenXR** prêt pour **Meta Quest 3S** (Passthrough MR *alpha-blend*, VR, et fallback bureau 3D) + portage GDScript de Mathhammer (`scripts/mathhammer.gd`) + presets d'export PCVR RTX 2070 & APK Android Quest 3S. |
-| [`web/xr.html`](web/xr.html) | **Prototype WebXR (Three.js)** pour tester la table 3D en MR/VR directement depuis le navigateur Meta Quest 3S. |
+| [`web/play2d.html`](web/play2d.html) | **Jeu de plateau 2D jouable (mobile & navigateur, 2, 3 ou 4 joueurs)** : plateau réaliste *Forge Rouge 30×22"*, 4 équipes (Azur, Viride, Carapace, Acier), Solo vs IA / Hot-Seat / mixte, règles intégrées, 3 objectifs, lancers D6, LoS et couvert. |
+| [`web/xr.html`](web/xr.html) | **Prototype WebXR (Three.js)** pour tester la table 3D en MR/VR (échelle 1:1) directement depuis le navigateur Meta Quest 3S. |
 | [`web/index.html`](web/index.html) | **Visualiseur tactique 3D autonome** (0 dépendance, hors ligne) : table 60×44", ruines gothiques, mesure en pouces, LoS bloquée par les murs, déplacement, Mathhammer temps réel, import JSON. |
 | [`tools/mathhammer.py`](tools/mathhammer.py) | Calculateur de probabilités **exact + Monte Carlo** (stdlib Python) avec suite de tests (`tools/test_mathhammer.py`). |
 | [`data/sample_army.json`](data/sample_army.json) | Exemple de deux armées fictives génériques (source unique synchronisée vers `godot_xr/data/`). |
