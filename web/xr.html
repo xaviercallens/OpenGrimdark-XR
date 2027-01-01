@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>OpenGrimdark-XR — WebXR Meta Quest 3S (MR Passthrough / VR)</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0c0e13; color: #e6e8ef; font-family: system-ui, sans-serif; }
+  #hud {
+    position: fixed; top: 12px; left: 12px; z-index: 10; background: rgba(16, 19, 26, 0.9);
+    border: 1px solid #2c3240; border-radius: 10px; padding: 10px 14px; max-width: 380px; font-size: 13px;
+  }
+  #hud h1 { margin: 0 0 6px; font-size: 15px; color: #d4a14c; }
+  #xr-status { color: #9aa3b8; font-size: 12px; margin-top: 6px; }
+  a { color: #d4a14c; }
+  button.xr-btn {
+    margin-top: 8px; margin-right: 6px; background: #3b2f17; color: #f5c975;
+    border: 1px solid #d4a14c; border-radius: 6px; padding: 7px 12px; cursor: pointer; font-weight: 600;
+  }
+  button.xr-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+</style>
+</head>
+<body>
+<div id="hud">
+  <h1>OpenGrimdark-XR · Meta Quest 3S WebXR</h1>
+  <div>Table 60×44" à l'échelle (<strong>0,5×</strong> ≈ 76×56 cm), mode <strong>Réalité Mixte (Passthrough)</strong> ou VR.</div>
+  <div><a href="index.html">← Retour au visualiseur 3D hors ligne</a></div>
+  <div id="xr-buttons"></div>
+  <div id="xr-status">Chargement de Three.js (CDN)…</div>
+</div>
+<script type="module">
+  const statusEl = document.getElementById("xr-status");
+  const btnsEl = document.getElementById("xr-buttons");
+
+  async function boot() {
+    let THREE, OrbitControls;
+    try {
+      THREE = await import("https://unpkg.com/three@0.172.0/build/three.module.js");
+      const ctrl = await import("https://unpkg.com/three@0.172.0/examples/jsm/controls/OrbitControls.js");
+      OrbitControls = ctrl.OrbitControls;
+    } catch (err) {
+      statusEl.textContent = "Three.js CDN inaccessible (hors ligne). Utilisez web/index.html (100% autonome) ou le projet Godot godot_xr/.";
+      return;
+    }
+
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.05, 50);
+    camera.position.set(0.65, 1.35, 0.45);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.xr.enabled = true;
+    renderer.setClearColor(0x10131a, 0.0);
+    document.body.appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.target.set(0, 0.76, -0.75);
+    controls.update();
+
+    scene.add(new THREE.HemisphereLight(0xffe8c2, 0x262936, 1.0));
+    const sun = new THREE.DirectionalLight(0xffeed0, 1.6);
+    sun.position.set(2, 4, 1.5);
+    scene.add(sun);
+
+    const INCH = 0.0254 * 0.5;
+    const tableGroup = new THREE.Group();
+    tableGroup.position.set(0, 0.76, -0.75);
+    scene.add(tableGroup);
+
+    const res = await fetch("../data/sample_army.json").catch(() => null);
+    const data = res && res.ok ? await res.json() : {
+      board: { width_in: 60, height_in: 44 },
+      terrain: [{ id: "ruin", kind: "gothic_ruin", x: 30, z: 22, w: 8, d: 5, h: 6, rot: 0 }],
+      units: [
+        { id: "a1", faction: "A", name: "Bastion", color: "#4f8ec4", archetype: "infantry", base_mm: 32, x: 14, z: 22 },
+        { id: "b1", faction: "B", name: "Titan", color: "#c95346", archetype: "walker", base_mm: 60, x: 46, z: 22 }
+      ]
+    };
+
+    const bw = data.board.width_in * INCH;
+    const bd = data.board.height_in * INCH;
+    const slab = new THREE.Mesh(
+      new THREE.BoxGeometry(bw, 0.018, bd),
+      new THREE.MeshStandardMaterial({ color: 0x222026, roughness: 0.9 })
+    );
+    slab.position.y = -0.009;
+    tableGroup.add(slab);
+    tableGroup.add(new THREE.GridHelper(Math.max(bw, bd), 12, 0xd4a14c, 0x3b404f));
+
+    for (const t of data.terrain) {
+      const m = new THREE.Mesh(
+        new THREE.BoxGeometry(t.w * INCH, t.h * INCH, t.d * INCH),
+        new THREE.MeshStandardMaterial({ color: t.kind === "crate_stack" ? 0x734d38 : 0x67625c, roughness: 0.95 })
+      );
+      m.position.set((t.x - data.board.width_in / 2) * INCH, (t.h * INCH) / 2, (t.z - data.board.height_in / 2) * INCH);
+      m.rotation.y = t.rot || 0;
+      tableGroup.add(m);
+    }
+
+    for (const u of data.units) {
+      const g = new THREE.Group();
+      const rad = Math.max(0.6, (u.base_mm / 25.4) / 2) * INCH;
+      const base = new THREE.Mesh(
+        new THREE.CylinderGeometry(rad, rad * 1.08, 0.16 * INCH, 24),
+        new THREE.MeshStandardMaterial({ color: u.color, roughness: 0.5 })
+      );
+      base.position.y = 0.08 * INCH;
+      g.add(base);
+      const h = u.archetype === "walker" ? 3.2 : u.archetype === "tank" ? 1.5 : 1.9;
+      const w = u.archetype === "tank" ? 3.2 : u.archetype === "walker" ? 1.8 : 0.9;
+      const body = new THREE.Mesh(
+        new THREE.BoxGeometry(w * INCH, h * INCH, (u.archetype === "tank" ? 2.4 : w) * INCH),
+        new THREE.MeshStandardMaterial({ color: u.color, metalness: 0.35, roughness: 0.45 })
+      );
+      body.position.y = (h * 0.5 + 0.16) * INCH;
+      g.add(body);
+      g.position.set((u.x - data.board.width_in / 2) * INCH, 0, (u.z - data.board.height_in / 2) * INCH);
+      tableGroup.add(g);
+    }
+
+    const setupXRButton = async (mode, label) => {
+      const btn = document.createElement("button");
+      btn.className = "xr-btn";
+      btn.textContent = label;
+      const ok = navigator.xr ? await navigator.xr.isSessionSupported(mode).catch(() => false) : false;
+      btn.disabled = !ok;
+      btn.onclick = async () => {
+        try {
+          const session = await navigator.xr.requestSession(mode, {
+            optionalFeatures: ["local-floor", "bounded-floor", "hand-tracking"]
+          });
+          renderer.xr.setSession(session);
+          statusEl.textContent = `Session ${mode} active (Meta Quest 3S).`;
+        } catch (e) {
+          statusEl.textContent = "Erreur session WebXR : " + e.message;
+        }
+      };
+      btnsEl.appendChild(btn);
+      return ok;
+    };
+
+    const arOk = await setupXRButton("immersive-ar", "Entrer en MR (Passthrough)");
+    const vrOk = await setupXRButton("immersive-vr", "Entrer en VR");
+    statusEl.textContent = (arOk || vrOk)
+      ? "Casque WebXR détecté ! Cliquez pour lancer la table en Réalité Mixte ou VR."
+      : "Aucun casque WebXR détecté sur ce navigateur — mode aperçu 3D actif (ouvrez cette URL en HTTPS sur le navigateur Meta Quest 3S).";
+
+    window.addEventListener("resize", () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+    renderer.setAnimationLoop(() => {
+      if (!renderer.xr.isPresenting) controls.update();
+      renderer.render(scene, camera);
+    });
+  }
+  boot();
+</script>
+</body>
+</html>

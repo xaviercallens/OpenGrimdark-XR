@@ -1,0 +1,36 @@
+; Engine configuration file.
+; OpenGrimdark-XR — Godot 4.7.1 OpenXR + Meta Quest 3S Mixed Reality tabletop starter.
+; License: MIT (zero Games Workshop assets, text, or trademarks).
+
+config_version=5
+
+[application]
+
+config/name="OpenGrimdark-XR"
+config/description="Open-source grimdark sci-fi tabletop wargame & Meta Quest 3S Mixed Reality (OpenXR) viewer."
+run/main_scene="res://scenes/main_tabletop_xr.tscn"
+config/features=PackedStringArray("4.7", "Forward Plus")
+
+[autoload]
+
+Mathhammer="*res://scripts/mathhammer.gd"
+
+[display]
+
+window/size/viewport_width=1280
+window/size/viewport_height=720
+window/vsync/vsync_mode=0
+
+[rendering]
+
+viewport/transparent_bg=true
+anti_aliasing/quality/msaa_3d=2
+renderer/rendering_method.mobile="mobile"
+
+[xr]
+
+openxr/enabled=true
+openxr/default_action_map="res://openxr_action_map.tres"
+openxr/reference_space=2
+openxr/environment_blend_mode=0
+shaders/enabled=true

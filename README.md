@@ -1,43 +1,62 @@
-# OpenGrimdark 40K — Toolkit & Viewer 3D Open Source (Grimdark Sci-Fi Wargame)
+# OpenGrimdark-XR — Wargame de plateau & Réalité Mixte (Meta Quest 3S)
 
-Projet **open source (licence MIT)** indépendant, pensé pour les passionnés de wargames de science-fiction gothique / « grimdark » à la *Warhammer 40,000*, **sans aucun asset, texte de règle, nom protégé ni figurine sous copyright Games Workshop**.
+[![CI](https://github.com/xaviercallens/OpenGrimdark-XR/actions/workflows/ci.yml/badge.svg)](https://github.com/xaviercallens/OpenGrimdark-XR/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-d4a14c.svg)](LICENSE)
 
-> **Avertissement PI / Marques :** Ce projet n'est ni affilié, ni sponsorisé, ni approuvé par Games Workshop Ltd. *Warhammer 40,000* est une marque déposée de Games Workshop Ltd. Tous les exemples, noms de factions fictives et géométries 3D inclus ici sont originaux ou génériques (voir [`docs/LICENCE_ET_PI.md`](docs/LICENCE_ET_PI.md)).
+Projet **open source (licence MIT)** combinant **jeu de plateau tactique *grimdark sci-fi*** et **Réalité Virtuelle / Réalité Mixte (VR/MR) sur Meta Quest 3S**, propulsé par **Godot 4.7.1 + OpenXR** (PCVR sur **RTX 2070** ou APK autonome) et **WebXR**.
 
-## Contenu du projet
+> **Avertissement PI / Marques :** Projet indépendant, non affilié ni approuvé par Games Workshop Ltd. *Warhammer 40,000* est une marque déposée de Games Workshop Ltd. Aucun asset, texte de règle ni figurine sous copyright GW n'est inclus (voir [`docs/LICENCE_ET_PI.md`](docs/LICENCE_ET_PI.md)).
 
-| Dossier / Fichier | Rôle |
+## Ce que contient ce dépôt
+
+| Chemin | Description |
 |---|---|
-| [`web/index.html`](web/index.html) | **Visualiseur tactique 3D autonome** (0 dépendance externe, fonctionne hors ligne) : table 60×44", ruines gothiques procédurales, escouades sur socles 25–60 mm, orbit/zoom, mesure en pouces (`"`), ligne de vue (LoS) bloquée par les murs, calculateur Mathhammer intégré, import JSON d'armée. |
-| [`tools/mathhammer.py`](tools/mathhammer.py) | Calculateur de probabilités **exact + Monte Carlo** (touches, relances, blessures F vs E, PA, sauvegardes/invulnérables, dégâts, Feel No Pain) — bibliothèque standard Python uniquement. |
-| [`tools/test_mathhammer.py`](tools/test_mathhammer.py) | Suite de tests unitaires vérifiant les formules analytiques et la cohérence statistique. |
-| [`data/sample_army.json`](data/sample_army.json) | Exemple de deux forces génériques *grimdark sci-fi* (aucun contenu Games Workshop). |
-| [`data/catalog_assets.json`](data/catalog_assets.json) | Catalogue structuré (JSON) des meilleurs dépôts GitHub vérifiés et sources d'assets 3D libres de droit (CC0 / CC-BY). |
-| [`docs/GITHUB_REPOS.md`](docs/GITHUB_REPOS.md) | Sélection vérifiée des meilleurs dépôts GitHub open source (étoiles, licences, dates, alertes DMCA et spam). |
-| [`docs/ASSETS_3D_LIBRES.md`](docs/ASSETS_3D_LIBRES.md) | Guide complet des **modèles 3D, textures PBR et HDRI libres de droit (CC0 / CC-BY)** : Quaternius, Kenney, Poly Pizza, Poly Haven, ambientCG, OpenGameArt, OpenForge/OpenLOCK. |
-| [`docs/LICENCE_ET_PI.md`](docs/LICENCE_ET_PI.md) | Bonnes pratiques juridiques pour maintenir un projet 100 % open source et légal. |
+| [`godot_xr/`](godot_xr/) | **Projet Godot 4.7.1 OpenXR** prêt pour **Meta Quest 3S** (Passthrough MR *alpha-blend*, VR, et fallback bureau 3D) + portage GDScript de Mathhammer (`scripts/mathhammer.gd`) + presets d'export PCVR RTX 2070 & APK Android Quest 3S. |
+| [`web/xr.html`](web/xr.html) | **Prototype WebXR (Three.js)** pour tester la table 3D en MR/VR directement depuis le navigateur Meta Quest 3S. |
+| [`web/index.html`](web/index.html) | **Visualiseur tactique 3D autonome** (0 dépendance, hors ligne) : table 60×44", ruines gothiques, mesure en pouces, LoS bloquée par les murs, déplacement, Mathhammer temps réel, import JSON. |
+| [`tools/mathhammer.py`](tools/mathhammer.py) | Calculateur de probabilités **exact + Monte Carlo** (stdlib Python) avec suite de tests (`tools/test_mathhammer.py`). |
+| [`data/sample_army.json`](data/sample_army.json) | Exemple de deux armées fictives génériques (source unique synchronisée vers `godot_xr/data/`). |
+| [`data/catalog_assets.json`](data/catalog_assets.json) | Catalogue JSON des dépôts GitHub vérifiés et des sources 3D CC0 / CC-BY. |
+| [`scripts/`](scripts/) | Scripts PowerShell/Python : lancement Godot RTX 2070 avec vérification du verrou GPU, clonage des 5 forks MIT, détection ADB Quest 3S, sync des données. |
+| [`docs/META_QUEST_3S_GUIDE.md`](docs/META_QUEST_3S_GUIDE.md) | Guide complet Meta Quest 3S (WebXR, PCVR RTX 2070, APK Android OpenXR). |
+| [`docs/ARCHITECTURE_XR.md`](docs/ARCHITECTURE_XR.md) | Diagramme d'architecture (Mermaid) & choix techniques. |
+| [`docs/FORKS_ET_REUTILISATION.md`](docs/FORKS_ET_REUTILISATION.md) | Liste des **5 forks MIT** sous `xaviercallens/*` et leur rôle. |
+| [`docs/GITHUB_REPOS.md`](docs/GITHUB_REPOS.md) | Sélection vérifiée des meilleurs dépôts GitHub open source (alertes DMCA & spam incluses). |
+| [`docs/ASSETS_3D_LIBRES.md`](docs/ASSETS_3D_LIBRES.md) | Guide complet des modèles 3D, textures PBR et HDRI **CC0 / CC-BY** (Quaternius, Kenney, Poly Pizza, Poly Haven, ambientCG, OpenGameArt, OpenForge/OpenLOCK). |
+
+## Forks open source créés pour ce projet (MIT)
+- [`xaviercallens/tabletop-club`](https://github.com/xaviercallens/tabletop-club) *(Godot 3D physics tabletop — 1 517 ★)*
+- [`xaviercallens/godot-xr-tools`](https://github.com/xaviercallens/godot-xr-tools) *(Interactions VR/AR Godot — 763 ★)*
+- [`xaviercallens/godot_openxr_vendors`](https://github.com/xaviercallens/godot_openxr_vendors) *(Extensions Meta Quest 3/3S OpenXR — 207 ★)*
+- [`xaviercallens/Niemandsland`](https://github.com/xaviercallens/Niemandsland) *(Table 3D OnePageRules — 9 ★)*
+- [`xaviercallens/MR-Godot-Template`](https://github.com/xaviercallens/MR-Godot-Template) *(Gabarit Mixed Reality Quest 3 — 1 ★)*
 
 ## Démarrage rapide
 
-### 1. Ouvrir la table tactique 3D
-Ouvrez simplement [`web/index.html`](web/index.html) dans votre navigateur (aucun serveur ni build requis), ou lancez un serveur local :
 ```powershell
-python -m http.server 8080 --directory web
-# Puis ouvrir http://localhost:8080
-```
-
-### 2. Lancer le calculateur Mathhammer et ses tests
-```powershell
+# 1. Synchroniser les données et lancer les tests
+python scripts/sync_data.py
 python tools/test_mathhammer.py
-python tools/mathhammer.py --attacks 10 --bs 3 --strength 5 --toughness 4 --ap -1 --damage 2 --save 3 --invuln 5 --reroll-hits 1 --fnp 6 --mc 20000
+
+# 2. Ouvrir le visualiseur 3D (index.html) ou WebXR Quest 3S (xr.html)
+python -m http.server 8080 --directory web
+
+# 3. Lancer la validation Godot headless ou ouvrir dans Godot 4.7.1
+.\scripts\run_godot_pcvr.ps1 -HeadlessCheck
+.\scripts\run_godot_pcvr.ps1 -Editor
+
+# 4. Vérifier si le Meta Quest 3S est branché en USB
+.\scripts\check_quest3s_adb.ps1
+
+# 5. Cloner les 5 forks MIT dans third_party/
+.\scripts\setup_forks.ps1
 ```
 
-## Feuille de route proposée
-- [ ] Import direct de modèles **glTF / GLB CC0** (Quaternius, Kenney, Poly Pizza) par glisser-déposer dans le viewer 3D.
-- [ ] Éditeur de listes JSON + export imprimable façon fiche d'unité (inspiré de `PrettyScribe`).
-- [ ] Textures PBR et HDRI **CC0** (Poly Haven / ambientCG) optionnelles hors dépôt (script de téléchargement avec contrôle de licence et SHA-256).
-- [ ] Mode combat multi-tours / scénario avec objectifs et zones de déploiement.
-- [ ] Intégration possible avec un backend **Godot** (`tabletop-club`) ou **Rust/WASM** (`grimtable`).
+## Feuille de route
+- [ ] Intégrer `godot_openxr_vendors` & `godot-xr-tools` dans `godot_xr/addons/` (préhension 3D des figurines, ancres spatiales sur table réelle).
+- [ ] Remplacer les maillages procéduraux par des modèles **glTF / GLB CC0** (Quaternius *Animated Mech Pack* & *Modular Sci-Fi MegaKit*, Kenney *Castle/Space*).
+- [ ] Ajouter le raycast de préhension VR + dés physiques 3D + sauvegarde de partie multijoueur.
+- [ ] Exporter et tester le premier APK signé sur Meta Quest 3S.
 
 ## Licence
-Code source, documentation et géométries procédurales originales sous **licence MIT** (`LICENSE`). Les assets tiers référencés conservent leurs licences respectives (principalement CC0 1.0 ou CC-BY 4.0).
+Code, documentation et scènes originales sous **licence MIT** (`LICENSE`).

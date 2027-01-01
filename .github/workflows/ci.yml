@@ -1,0 +1,48 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Run Mathhammer unit tests
+        run: python tools/test_mathhammer.py
+
+      - name: Check data sync (data/ <-> godot_xr/data/)
+        run: python scripts/sync_data.py --check
+
+      - name: Validate JSON schemas & files
+        run: |
+          python -c "import json, pathlib; [json.loads(p.read_text(encoding='utf-8')) for p in [pathlib.Path('data/sample_army.json'), pathlib.Path('data/catalog_assets.json'), pathlib.Path('godot_xr/data/sample_army.json')]]; print('JSON OK')"
+
+      - name: Check JavaScript syntax in web/index.html & web/xr.html
+        run: |
+          python - <<'PY'
+          import pathlib, re, subprocess, tempfile
+          for html in ["web/index.html", "web/xr.html"]:
+              txt = pathlib.Path(html).read_text(encoding="utf-8")
+              m = re.search(r"<script[^>]*>([\s\S]*)</script>", txt)
+              assert m, f"No script block in {html}"
+              with tempfile.NamedTemporaryFile(suffix=".mjs", mode="w", encoding="utf-8", delete=False) as tf:
+                  tf.write(m.group(1))
+                  path = tf.name
+              subprocess.run(["node", "--check", path], check=True)
+              print("JS OK:", html)
+          PY
