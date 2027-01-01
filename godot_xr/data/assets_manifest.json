@@ -1,0 +1,82 @@
+{
+  "schema": "open-grimdark.assets_manifest/1.0",
+  "license_policy": "CC0-1.0 for 3D models, MIT for Three.js & Godot engines",
+  "engine_vendor": {
+    "name": "Three.js r172",
+    "license": "MIT",
+    "path": "web/vendor/three/",
+    "upstream": "https://github.com/mrdoob/three.js"
+  },
+  "models_cc0": [
+    {
+      "file": "assets/models_cc0/azur_trooper.glb",
+      "godot_file": "godot_xr/assets/models_cc0/azur_trooper.glb",
+      "author": "Quaternius (Tomas Laulhe)",
+      "pack": "Quaternius Cyberpunk Pack (CC0 1.0)",
+      "license": "CC0-1.0",
+      "source_url": "https://raw.githubusercontent.com/trebeljahr/quaternius-showcase/main/public/glb/cyberpunk_pack/Enemy_2Legs_Gun.glb",
+      "bytes": 324096,
+      "sha256": "fda86deed47bef0877f0e890de60c41101ca2f06937834b25110392b8b2afd7c"
+    },
+    {
+      "file": "assets/models_cc0/viride_brute.glb",
+      "godot_file": "godot_xr/assets/models_cc0/viride_brute.glb",
+      "author": "Quaternius (Tomas Laulhe)",
+      "pack": "Quaternius Cyberpunk Pack (CC0 1.0)",
+      "license": "CC0-1.0",
+      "source_url": "https://raw.githubusercontent.com/trebeljahr/quaternius-showcase/main/public/glb/cyberpunk_pack/Enemy_Large.glb",
+      "bytes": 430964,
+      "sha256": "1d21ee204a8080897623171baadcd3b4b10fd24c9c959eae2a94c0042a5462d7"
+    },
+    {
+      "file": "assets/models_cc0/carapace_bio.glb",
+      "godot_file": "godot_xr/assets/models_cc0/carapace_bio.glb",
+      "author": "Quaternius (Tomas Laulhe)",
+      "pack": "Quaternius Easy Enemies Pack (CC0 1.0)",
+      "license": "CC0-1.0",
+      "source_url": "https://raw.githubusercontent.com/trebeljahr/quaternius-showcase/main/public/glb/easy_enemies_pack/Spider.glb",
+      "bytes": 449008,
+      "sha256": "d759e35f6cf5adc7eb7e3f70135cd2a808787fc36337a523015592ba840ccd6d"
+    },
+    {
+      "file": "assets/models_cc0/acier_heavy.glb",
+      "godot_file": "godot_xr/assets/models_cc0/acier_heavy.glb",
+      "author": "Quaternius (Tomas Laulhe)",
+      "pack": "Quaternius Cyberpunk Pack (CC0 1.0)",
+      "license": "CC0-1.0",
+      "source_url": "https://raw.githubusercontent.com/trebeljahr/quaternius-showcase/main/public/glb/cyberpunk_pack/Turret_Cannon.glb",
+      "bytes": 74416,
+      "sha256": "1c731f445be1f70124d666a42fc70c7387de39ed7ad73b3af8604e3e79a8f4bd"
+    },
+    {
+      "file": "assets/models_cc0/ruin_wall.glb",
+      "godot_file": "godot_xr/assets/models_cc0/ruin_wall.glb",
+      "author": "Quaternius (Tomas Laulhe)",
+      "pack": "Quaternius Modular Sci-Fi Pack (CC0 1.0)",
+      "license": "CC0-1.0",
+      "source_url": "https://raw.githubusercontent.com/trebeljahr/quaternius-showcase/main/public/glb/modular_sci_fi/Wall_1.glb",
+      "bytes": 65248,
+      "sha256": "f6b0f085e5355ee310ab62a89eb7fa4c28705973cba84823d59f04f6f22bc831"
+    },
+    {
+      "file": "assets/models_cc0/fan_vent.glb",
+      "godot_file": "godot_xr/assets/models_cc0/fan_vent.glb",
+      "author": "Quaternius (Tomas Laulhe)",
+      "pack": "Quaternius Modular Sci-Fi Pack (CC0 1.0)",
+      "license": "CC0-1.0",
+      "source_url": "https://raw.githubusercontent.com/trebeljahr/quaternius-showcase/main/public/glb/modular_sci_fi/Details_Vent_3.glb",
+      "bytes": 23084,
+      "sha256": "5a4fa7d7db641e1e25843422e9cafa6bb6ec775997679808ebf296f98011f785"
+    },
+    {
+      "file": "assets/models_cc0/objective_pad.glb",
+      "godot_file": "godot_xr/assets/models_cc0/objective_pad.glb",
+      "author": "Quaternius (Tomas Laulhe)",
+      "pack": "Quaternius Modular Sci-Fi Pack (CC0 1.0)",
+      "license": "CC0-1.0",
+      "source_url": "https://raw.githubusercontent.com/trebeljahr/quaternius-showcase/main/public/glb/modular_sci_fi/Props_Teleporter_1.glb",
+      "bytes": 40044,
+      "sha256": "34b848df64be82001c584f09c838b2d1b6959a94b2463352f8452bd53dd26de6"
+    }
+  ]
+}

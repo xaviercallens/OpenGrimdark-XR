@@ -46,11 +46,11 @@ jobs:
         run: |
           python -c "import json, pathlib; [json.loads(p.read_text(encoding='utf-8')) for p in [pathlib.Path('data/sample_army.json'), pathlib.Path('data/catalog_assets.json'), pathlib.Path('godot_xr/data/sample_army.json')]]; print('JSON OK')"
 
-      - name: Check JavaScript syntax in web/index.html, web/play2d.html & web/xr.html
+      - name: Check JavaScript syntax in web/index.html, web/play2d.html, web/play3d.html & web/xr.html
         run: |
           python - <<'PY'
           import pathlib, re, subprocess, tempfile
-          for html in ["web/index.html", "web/play2d.html", "web/xr.html"]:
+          for html in ["web/index.html", "web/play2d.html", "web/play3d.html", "web/xr.html"]:
               txt = pathlib.Path(html).read_text(encoding="utf-8")
               m = re.search(r"<script[^>]*>([\s\S]*)</script>", txt)
               assert m, f"No script block in {html}"

@@ -130,15 +130,37 @@ class ArchitectureTests(unittest.TestCase):
     def test_web_xr_and_offline_html_structure(self) -> None:
         idx = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
         p2d = (ROOT / "web" / "play2d.html").read_text(encoding="utf-8")
+        p3d = (ROOT / "web" / "play3d.html").read_text(encoding="utf-8")
         xr = (ROOT / "web" / "xr.html").read_text(encoding="utf-8")
-        # Offline 3D & 2D mobile views must have zero external http/https dependencies
+        # Offline 3D, 2D & WebXR views must have zero external http/https CDN dependencies
         self.assertNotIn("https://", idx, "web/index.html must stay 100% offline/self-contained")
         self.assertNotIn("https://", p2d, "web/play2d.html must stay 100% offline/self-contained")
+        self.assertNotIn("https://", p3d, "web/play3d.html must stay 100% offline/self-contained")
+        self.assertNotIn("https://", xr, "web/xr.html must use local vendored Three.js (zero CDN)")
         self.assertIn("Forge Rouge", p2d)
         for fac in ("Azur", "Viride", "Carapace", "Acier"):
             self.assertIn(fac, p2d, f"Missing 2-4 player faction {fac} in web/play2d.html")
+            self.assertIn(fac, p3d, f"Missing 2-4 player faction {fac} in web/play3d.html")
         for marker in ("buildBoardTexture", "RL_POLICY", "4p_2h_2ai_coop", "triggerOverwatchOnMove", "testMoralBattleshock", "mathhammerPreview"):
             self.assertIn(marker, p2d, f"Missing expected feature {marker} in web/play2d.html")
+        for marker in ("GLTFLoader", "OrbitControls", "RL_POLICY", "4p_2h_2ai_coop", "azur_trooper.glb", "immersive-ar"):
+            self.assertIn(marker, p3d, f"Missing expected 3D feature {marker} in web/play3d.html")
+        # Validate vendored Three.js MIT & CC0 GLB asset manifest + SHA-256
+        import hashlib
+        self.assertTrue((ROOT / "web" / "vendor" / "three" / "LICENSE").exists())
+        self.assertTrue((ROOT / "THIRD_PARTY_LICENSES.md").exists())
+        manifest = json.loads((ROOT / "data" / "assets_manifest.json").read_text(encoding="utf-8"))
+        self.assertEqual(manifest["engine_vendor"]["license"], "MIT")
+        self.assertEqual(len(manifest["models_cc0"]), 7)
+        for m in manifest["models_cc0"]:
+            self.assertEqual(m["license"], "CC0-1.0")
+            p_web = ROOT / m["file"]
+            p_gd = ROOT / m["godot_file"]
+            self.assertTrue(p_web.exists() and p_gd.exists(), f"Missing GLB: {m['file']}")
+            raw = p_web.read_bytes()
+            self.assertEqual(raw[:4], b"glTF", f"Invalid GLB header: {m['file']}")
+            self.assertEqual(hashlib.sha256(raw).hexdigest(), m["sha256"], f"SHA-256 mismatch: {m['file']}")
+            self.assertEqual(raw, p_gd.read_bytes(), f"Godot GLB drifted: {m['godot_file']}")
         # Validate trained RL policy JSON artifact
         rl_pol = json.loads((ROOT / "data" / "rl_policy_forge_rouge.json").read_text(encoding="utf-8"))
         self.assertEqual(rl_pol["schema"], "open-grimdark.rl_policy/1.0")

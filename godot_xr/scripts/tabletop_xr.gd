@@ -10,10 +10,20 @@ extends Node3D
 
 const INCH_TO_M: float = 0.0254
 const MathhammerLib := preload("res://scripts/mathhammer.gd")
+const AIRlMctsLib := preload("res://scripts/ai_rl_mcts.gd")
 const LANDSCAPES := [
 	"res://data/landscape_red_forge.json",
 	"res://data/sample_army.json",
 ]
+const CC0_GLB_MODELS := {
+	"Azur": "res://assets/models_cc0/azur_trooper.glb",
+	"Viride": "res://assets/models_cc0/viride_brute.glb",
+	"Carapace": "res://assets/models_cc0/carapace_bio.glb",
+	"Acier": "res://assets/models_cc0/acier_heavy.glb",
+	"ruin": "res://assets/models_cc0/ruin_wall.glb",
+	"fan": "res://assets/models_cc0/fan_vent.glb",
+	"objective": "res://assets/models_cc0/objective_pad.glb",
+}
 
 @export var board_scale: float = 1.0
 @export var table_height_m: float = 0.76
@@ -42,14 +52,110 @@ var selected_unit_id: String = ""
 var target_unit_id: String = ""
 var grabbed_unit_id: String = ""
 var grab_controller: XRController3D = null
+var ai_engine = null
+var glb_templates: Dictionary = {}
+var loaded_glb_count: int = 0
 
 
 func _ready() -> void:
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	_report_addons()
+	_preload_cc0_glb_models()
+	ai_engine = AIRlMctsLib.new()
+	ai_engine.load_policy("res://data/rl_policy_forge_rouge.json")
 	_init_openxr()
 	_connect_controllers()
 	load_landscape(army_json_path)
+
+
+func _preload_cc0_glb_models() -> void:
+	loaded_glb_count = 0
+	for key in CC0_GLB_MODELS.keys():
+		var res_path: String = CC0_GLB_MODELS[key]
+		var abs_path := ProjectSettings.globalize_path(res_path)
+		if not FileAccess.file_exists(res_path):
+			continue
+		var doc := GLTFDocument.new()
+		var state := GLTFState.new()
+		var err := doc.append_from_file(abs_path, state)
+		if err == OK:
+			var generated := doc.generate_scene(state)
+			if generated != null:
+				glb_templates[key] = generated
+				loaded_glb_count += 1
+	print("[OpenGrimdark-XR] Quaternius CC0 GLB models loaded: %d / %d" % [loaded_glb_count, CC0_GLB_MODELS.size()])
+
+
+func _instantiate_cc0_model(key: String, target_h_m: float, tint_col: Color) -> Node3D:
+	if not glb_templates.has(key):
+		return null
+	var dup: Node3D = glb_templates[key].duplicate()
+	var bounds := _compute_mesh_aabb(dup)
+	var h := maxf(bounds.size.y, 0.001)
+	var sc := target_h_m / h
+	var wrap := Node3D.new()
+	dup.scale = Vector3(sc, sc, sc)
+	dup.position = Vector3(-bounds.get_center().x * sc, -bounds.position.y * sc, -bounds.get_center().z * sc)
+	_tint_meshes(dup, tint_col)
+	wrap.add_child(dup)
+	return wrap
+
+
+func _exit_tree() -> void:
+	for k in glb_templates.keys():
+		var n: Node = glb_templates[k]
+		if is_instance_valid(n):
+			n.free()
+	glb_templates.clear()
+
+
+func _compute_mesh_aabb(node: Node) -> AABB:
+	var has_box := false
+	var total := AABB()
+	var stack: Array[Node] = [node]
+	while stack.size() > 0:
+		var cur: Node = stack.pop_back()
+		if cur is MeshInstance3D:
+			var mi := cur as MeshInstance3D
+			if mi.mesh != null:
+				var b: AABB = mi.mesh.get_aabb()
+				total = b if not has_box else total.merge(b)
+				has_box = true
+		for c in cur.get_children():
+			stack.append(c)
+	return total if has_box else AABB(Vector3(-0.5, 0.0, -0.5), Vector3(1.0, 1.0, 1.0))
+
+
+func _tint_meshes(node: Node, tint_col: Color) -> void:
+	if node is MeshInstance3D:
+		var mat := StandardMaterial3D.new()
+		mat.albedo_color = tint_col
+		mat.metallic = 0.30
+		mat.roughness = 0.52
+		node.material_override = mat
+	for c in node.get_children():
+		_tint_meshes(c, tint_col)
+
+
+func recommend_ai_move(uid: String = "") -> Dictionary:
+	var active_id := uid if uid != "" else selected_unit_id
+	if ai_engine == null or not unit_nodes.has(active_id):
+		return {}
+	var u: Dictionary = unit_nodes[active_id]["data"]
+	var fac := String(u.get("faction", ""))
+	var foes: Array[Dictionary] = []
+	for other_id in unit_nodes.keys():
+		var od: Dictionary = unit_nodes[other_id]["data"]
+		if String(od.get("faction", "")) != fac:
+			foes.append(od)
+	var los_cb := func(ax: float, az: float, bx: float, bz: float) -> bool:
+		return not _seg_blocked(ax, az, bx, bz)
+	var rec: Dictionary = ai_engine.recommend_action(u, foes, los_cb, 1)
+	_update_status_text("IA RL+MCTS (%s) → %s (RL %.0f%% · MCTS %.0f%%)" % [
+		String(u.get("name", active_id)), String(rec.get("action", "")),
+		float(rec.get("rl_prob", 0.0)) * 100.0, float(rec.get("mcts_prob", 0.0)) * 100.0
+	])
+	return rec
 
 
 func load_landscape(path: String) -> void:
@@ -226,6 +332,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			_compute_and_display_combat()
 		elif event.keycode == KEY_SPACE:
 			_compute_and_display_combat()
+		elif event.keycode == KEY_A:
+			recommend_ai_move()
 
 
 func _s() -> float:
@@ -366,35 +474,25 @@ func _build_tabletop() -> void:
 		holder.add_child(base_inst)
 
 		var arch := String(u.get("archetype", "infantry"))
-		var body := MeshInstance3D.new()
-		var body_mesh := BoxMesh.new()
-		var bh := 1.75 * s
-		if arch == "tank":
-			body_mesh.size = Vector3(3.4 * s, 1.4 * s, 2.4 * s)
-			body.position = Vector3(0, 0.85 * s, 0)
-			bh = 1.6 * s
-		elif arch == "walker":
-			body_mesh.size = Vector3(1.8 * s, 3.2 * s, 1.8 * s)
-			body.position = Vector3(0, 1.7 * s, 0)
-			bh = 3.3 * s
-		elif arch == "leader":
-			body_mesh.size = Vector3(1.05 * s, 2.1 * s, 0.95 * s)
-			body.position = Vector3(0, 1.15 * s, 0)
-			bh = 2.2 * s
-		elif arch == "heavy":
-			body_mesh.size = Vector3(1.0 * s, 1.85 * s, 0.95 * s)
-			body.position = Vector3(0, 1.02 * s, 0)
-			bh = 2.0 * s
+		var fac_key := String(u.get("faction", "Azur"))
+		var bh := (2.4 if arch == "leader" else 3.2 if arch == "walker" else 1.9) * s
+		var model_key := fac_key if glb_templates.has(fac_key) else "Azur"
+		var glb_inst := _instantiate_cc0_model(model_key, bh, base_mat.albedo_color.lightened(0.14))
+		if glb_inst != null:
+			glb_inst.position = Vector3(0, 0.16 * s, 0)
+			holder.add_child(glb_inst)
 		else:
-			body_mesh.size = Vector3(0.85 * s, 1.75 * s, 0.85 * s)
-			body.position = Vector3(0, 0.96 * s, 0)
-		body.mesh = body_mesh
-		var body_mat := StandardMaterial3D.new()
-		body_mat.albedo_color = base_mat.albedo_color.lightened(0.14)
-		body_mat.metallic = 0.35
-		body_mat.roughness = 0.50
-		body.material_override = body_mat
-		holder.add_child(body)
+			var body := MeshInstance3D.new()
+			var body_mesh := BoxMesh.new()
+			body_mesh.size = Vector3(0.95 * s, bh, 0.95 * s)
+			body.position = Vector3(0, bh * 0.5 + 0.16 * s, 0)
+			body.mesh = body_mesh
+			var body_mat := StandardMaterial3D.new()
+			body_mat.albedo_color = base_mat.albedo_color.lightened(0.14)
+			body_mat.metallic = 0.35
+			body_mat.roughness = 0.50
+			body.material_override = body_mat
+			holder.add_child(body)
 
 		var hit_body := StaticBody3D.new()
 		hit_body.set_meta("unit_id", uid)
