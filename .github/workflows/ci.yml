@@ -22,6 +22,11 @@ jobs:
         with:
           node-version: "20"
 
+      - name: Run CPU-only architecture & stress validation
+        env:
+          CUDA_VISIBLE_DEVICES: ""
+        run: python tools/test_architecture.py
+
       - name: Run Mathhammer unit tests
         run: python tools/test_mathhammer.py
 
