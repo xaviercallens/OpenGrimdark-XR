@@ -3,16 +3,16 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>OpenGrimdark-XR — WebXR Meta Quest 3S (MR Passthrough / VR)</title>
+<title>OpenGrimdark-XR — WebXR Meta Quest 3S (100% Hors Ligne · Three.js MIT · Modèles CC0)</title>
 <style>
   html, body { margin: 0; height: 100%; overflow: hidden; background: #0c0e13; color: #e6e8ef; font-family: system-ui, sans-serif; }
   #hud {
-    position: fixed; top: 12px; left: 12px; z-index: 10; background: rgba(16, 19, 26, 0.9);
-    border: 1px solid #2c3240; border-radius: 10px; padding: 10px 14px; max-width: 380px; font-size: 13px;
+    position: fixed; top: 12px; left: 12px; z-index: 10; background: rgba(16, 19, 26, 0.92);
+    border: 1px solid #2c3240; border-radius: 10px; padding: 10px 14px; max-width: 400px; font-size: 13px;
   }
   #hud h1 { margin: 0 0 6px; font-size: 15px; color: #d4a14c; }
   #xr-status { color: #9aa3b8; font-size: 12px; margin-top: 6px; }
-  a { color: #d4a14c; }
+  a { color: #d4a14c; margin-right: 10px; }
   button.xr-btn {
     margin-top: 8px; margin-right: 6px; background: #3b2f17; color: #f5c975;
     border: 1px solid #d4a14c; border-radius: 6px; padding: 7px 12px; cursor: pointer; font-weight: 600;
@@ -22,150 +22,177 @@
 </head>
 <body>
 <div id="hud">
-  <h1>OpenGrimdark-XR · Meta Quest 3S WebXR</h1>
-  <div>Table 60×44" à l'échelle (<strong>0,5×</strong> ≈ 76×56 cm), mode <strong>Réalité Mixte (Passthrough)</strong> ou VR.</div>
-  <div><a href="index.html">← Retour au visualiseur 3D hors ligne</a></div>
+  <h1>OpenGrimdark-XR · Meta Quest 3S WebXR (100 % Hors Ligne)</h1>
+  <div>Table <strong>Forge Rouge 30×22"</strong> à l'échelle <strong>1:1</strong> (76,2 × 55,9 cm), modèles 3D <strong>Quaternius CC0</strong> + <strong>Three.js r172 MIT</strong>, mode <strong>Réalité Mixte (Passthrough)</strong> ou VR.</div>
+  <div style="margin-top:6px;"><a href="play3d.html">🎲 Jouer en 3D</a><a href="play2d.html">🗺️ Jouer en 2D</a><a href="index.html">Visualiseur</a></div>
   <div id="xr-buttons"></div>
-  <div id="xr-status">Chargement de Three.js (CDN)…</div>
+  <div id="xr-status">Initialisation Three.js local (MIT) & modèles CC0…</div>
 </div>
 <script type="module">
-  const statusEl = document.getElementById("xr-status");
-  const btnsEl = document.getElementById("xr-buttons");
+import * as THREE from "./vendor/three/three.module.min.js";
+import { OrbitControls } from "./vendor/three/OrbitControls.js";
+import { GLTFLoader } from "./vendor/three/GLTFLoader.js";
 
-  async function boot() {
-    let THREE, OrbitControls;
-    try {
-      THREE = await import("https://unpkg.com/three@0.172.0/build/three.module.js");
-      const ctrl = await import("https://unpkg.com/three@0.172.0/examples/jsm/controls/OrbitControls.js");
-      OrbitControls = ctrl.OrbitControls;
-    } catch (err) {
-      statusEl.textContent = "Three.js CDN inaccessible (hors ligne). Utilisez web/index.html (100% autonome) ou le projet Godot godot_xr/.";
-      return;
-    }
+const statusEl = document.getElementById("xr-status");
+const btnsEl = document.getElementById("xr-buttons");
 
-    const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.05, 50);
-    camera.position.set(0.65, 1.35, 0.45);
+async function boot() {
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.03, 50);
+  camera.position.set(0.55, 1.32, 0.32);
 
-    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    renderer.setSize(window.innerWidth, window.innerHeight);
-    renderer.xr.enabled = true;
-    renderer.setClearColor(0x10131a, 0.0);
-    document.body.appendChild(renderer.domElement);
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.xr.enabled = true;
+  renderer.setClearColor(0x10131a, 0.0);
+  document.body.appendChild(renderer.domElement);
 
-    const controls = new OrbitControls(camera, renderer.domElement);
-    controls.target.set(0, 0.76, -0.75);
-    controls.update();
+  const controls = new OrbitControls(camera, renderer.domElement);
+  controls.target.set(0, 0.76, -0.75);
+  controls.update();
 
-    scene.add(new THREE.HemisphereLight(0xffe8c2, 0x262936, 1.0));
-    const sun = new THREE.DirectionalLight(0xffeed0, 1.6);
-    sun.position.set(2, 4, 1.5);
-    scene.add(sun);
+  scene.add(new THREE.HemisphereLight(0xffe8c2, 0x262936, 1.05));
+  const sun = new THREE.DirectionalLight(0xffeed0, 1.8);
+  sun.position.set(2, 4, 1.5);
+  scene.add(sun);
 
-    const tableGroup = new THREE.Group();
-    tableGroup.position.set(0, 0.76, -0.75);
-    scene.add(tableGroup);
+  const tableGroup = new THREE.Group();
+  tableGroup.position.set(0, 0.76, -0.75);
+  scene.add(tableGroup);
 
-    const res = await fetch("../data/landscape_red_forge.json").catch(() => null);
-    const data = res && res.ok ? await res.json() : {
-      board: { width_in: 30, height_in: 22, ground_color: "#9a3524", walkways: [] },
-      mr_recommended_scale: 1.0,
-      terrain: [{ id: "ruin", kind: "gothic_ruin", x: 15, z: 11, w: 4, d: 0.6, h: 3.6, rot: 0 }],
-      units: [
-        { id: "az-6", faction: "Azur", name: "Capitaine Azur", color: "#1e4be0", archetype: "leader", base_mm: 40, x: 16.5, z: 15.2 },
-        { id: "vi-1", faction: "Viride", name: "Faucheur Viride", color: "#6f7d3a", archetype: "heavy", base_mm: 32, x: 20.9, z: 7.5 }
-      ]
-    };
+  const res = await fetch("../data/landscape_red_forge.json").catch(() => null);
+  const data = res && res.ok ? await res.json() : {
+    board: { width_in: 30, height_in: 22, ground_color: "#9a3524", walkways: [] },
+    mr_recommended_scale: 1.0,
+    terrain: [{ id: "ruin", kind: "gothic_ruin", x: 15, z: 11, w: 4, d: 0.6, h: 3.6, rot: 0 }],
+    units: [
+      { id: "az-6", faction: "Azur", name: "Capitaine Azur", color: "#1e4be0", archetype: "leader", base_mm: 40, x: 16.5, z: 15.2 },
+      { id: "vi-1", faction: "Viride", name: "Faucheur Viride", color: "#6f7d3a", archetype: "heavy", base_mm: 32, x: 20.9, z: 7.5 }
+    ]
+  };
 
-    const INCH = 0.0254 * (data.mr_recommended_scale || (data.board.width_in <= 32 ? 1.0 : 0.5));
-    const bw = data.board.width_in * INCH;
-    const bd = data.board.height_in * INCH;
-    const slab = new THREE.Mesh(
-      new THREE.BoxGeometry(bw, 0.018, bd),
-      new THREE.MeshStandardMaterial({ color: data.board.ground_color || 0x9a3524, roughness: 0.92 })
+  const INCH = 0.0254 * (data.mr_recommended_scale || (data.board.width_in <= 32 ? 1.0 : 0.5));
+  const bw = data.board.width_in * INCH;
+  const bd = data.board.height_in * INCH;
+
+  const slab = new THREE.Mesh(
+    new THREE.BoxGeometry(bw, 0.018, bd),
+    new THREE.MeshStandardMaterial({ color: data.board.ground_color || 0x9a3524, roughness: 0.92 })
+  );
+  slab.position.y = -0.009;
+  tableGroup.add(slab);
+
+  for (const wk of (data.board.walkways || [])) {
+    const wm = new THREE.Mesh(
+      new THREE.BoxGeometry(wk.w * INCH, 0.003, wk.d * INCH),
+      new THREE.MeshStandardMaterial({ color: 0x524136, metalness: 0.35, roughness: 0.8 })
     );
-    slab.position.y = -0.009;
-    tableGroup.add(slab);
-    for (const wk of (data.board.walkways || [])) {
-      const wm = new THREE.Mesh(
-        new THREE.BoxGeometry(wk.w * INCH, 0.003, wk.d * INCH),
-        new THREE.MeshStandardMaterial({ color: 0x524136, metalness: 0.35, roughness: 0.8 })
-      );
-      wm.position.set((wk.x - data.board.width_in / 2) * INCH, 0.0015, (wk.z - data.board.height_in / 2) * INCH);
-      tableGroup.add(wm);
-    }
-    tableGroup.add(new THREE.GridHelper(Math.max(bw, bd), 15, 0xd4a14c, 0x3b2019));
+    wm.position.set((wk.x - data.board.width_in / 2) * INCH, 0.0015, (wk.z - data.board.height_in / 2) * INCH);
+    tableGroup.add(wm);
+  }
 
-    for (const t of data.terrain) {
-      const m = new THREE.Mesh(
-        new THREE.BoxGeometry(t.w * INCH, t.h * INCH, t.d * INCH),
-        new THREE.MeshStandardMaterial({ color: t.kind === "crate_stack" ? 0x734d38 : 0x67625c, roughness: 0.95 })
-      );
-      m.position.set((t.x - data.board.width_in / 2) * INCH, (t.h * INCH) / 2, (t.z - data.board.height_in / 2) * INCH);
-      m.rotation.y = t.rot || 0;
-      tableGroup.add(m);
-    }
+  // Chargement des artefacts 3D CC0 locaux
+  const loader = new GLTFLoader();
+  const glb = {};
+  for (const [k, u] of [
+    ["azur", "../assets/models_cc0/azur_trooper.glb"],
+    ["viride", "../assets/models_cc0/viride_brute.glb"],
+    ["ruin", "../assets/models_cc0/ruin_wall.glb"],
+    ["fan", "../assets/models_cc0/fan_vent.glb"]
+  ]) {
+    try {
+      const g = (await loader.loadAsync(u)).scene;
+      const box = new THREE.Box3().setFromObject(g);
+      const sz = new THREE.Vector3(), ct = new THREE.Vector3();
+      box.getSize(sz); box.getCenter(ct);
+      const w = new THREE.Group();
+      g.position.set(-ct.x, -box.min.y, -ct.z);
+      w.add(g);
+      w.userData = { h: Math.max(sz.y, 0.001) };
+      glb[k] = w;
+    } catch { glb[k] = null; }
+  }
 
-    for (const u of data.units) {
-      const g = new THREE.Group();
-      const rad = Math.max(0.6, (u.base_mm / 25.4) / 2) * INCH;
-      const base = new THREE.Mesh(
-        new THREE.CylinderGeometry(rad, rad * 1.08, 0.16 * INCH, 24),
-        new THREE.MeshStandardMaterial({ color: u.color, roughness: 0.5 })
-      );
-      base.position.y = 0.08 * INCH;
-      g.add(base);
-      const h = u.archetype === "walker" ? 3.2 : u.archetype === "tank" ? 1.5 : 1.9;
-      const w = u.archetype === "tank" ? 3.2 : u.archetype === "walker" ? 1.8 : 0.9;
+  for (const t of data.terrain) {
+    const m = new THREE.Mesh(
+      new THREE.BoxGeometry(t.w * INCH, t.h * INCH, t.d * INCH),
+      new THREE.MeshStandardMaterial({ color: t.kind === "fan_barricade" ? 0x8f877e : 0x67625c, roughness: 0.9 })
+    );
+    m.position.set((t.x - data.board.width_in / 2) * INCH, (t.h * INCH) / 2, (t.z - data.board.height_in / 2) * INCH);
+    m.rotation.y = -(t.rot || 0);
+    tableGroup.add(m);
+  }
+
+  for (const u of data.units) {
+    const g = new THREE.Group();
+    const rad = Math.max(0.6, (u.base_mm / 25.4) / 2) * INCH;
+    const base = new THREE.Mesh(
+      new THREE.CylinderGeometry(rad, rad * 1.08, 0.16 * INCH, 24),
+      new THREE.MeshStandardMaterial({ color: u.color, roughness: 0.5 })
+    );
+    base.position.y = 0.08 * INCH;
+    g.add(base);
+
+    const tpl = u.faction === "Azur" ? glb.azur : glb.viride;
+    const h = (u.archetype === "leader" ? 2.4 : 2.0) * INCH;
+    if (tpl) {
+      const m = tpl.clone(true);
+      m.scale.setScalar(h / tpl.userData.h);
+      m.position.y = 0.16 * INCH;
+      const tint = new THREE.Color(u.color);
+      m.traverse(c => { if (c.isMesh && c.material) { c.material = c.material.clone(); c.material.color?.lerp(tint, 0.6); } });
+      g.add(m);
+    } else {
       const body = new THREE.Mesh(
-        new THREE.BoxGeometry(w * INCH, h * INCH, (u.archetype === "tank" ? 2.4 : w) * INCH),
+        new THREE.BoxGeometry(0.9 * INCH, h, 0.9 * INCH),
         new THREE.MeshStandardMaterial({ color: u.color, metalness: 0.35, roughness: 0.45 })
       );
-      body.position.y = (h * 0.5 + 0.16) * INCH;
+      body.position.y = h * 0.5 + 0.16 * INCH;
       g.add(body);
-      g.position.set((u.x - data.board.width_in / 2) * INCH, 0, (u.z - data.board.height_in / 2) * INCH);
-      tableGroup.add(g);
     }
-
-    const setupXRButton = async (mode, label) => {
-      const btn = document.createElement("button");
-      btn.className = "xr-btn";
-      btn.textContent = label;
-      const ok = navigator.xr ? await navigator.xr.isSessionSupported(mode).catch(() => false) : false;
-      btn.disabled = !ok;
-      btn.onclick = async () => {
-        try {
-          const session = await navigator.xr.requestSession(mode, {
-            optionalFeatures: ["local-floor", "bounded-floor", "hand-tracking"]
-          });
-          renderer.xr.setSession(session);
-          statusEl.textContent = `Session ${mode} active (Meta Quest 3S).`;
-        } catch (e) {
-          statusEl.textContent = "Erreur session WebXR : " + e.message;
-        }
-      };
-      btnsEl.appendChild(btn);
-      return ok;
-    };
-
-    const arOk = await setupXRButton("immersive-ar", "Entrer en MR (Passthrough)");
-    const vrOk = await setupXRButton("immersive-vr", "Entrer en VR");
-    statusEl.textContent = (arOk || vrOk)
-      ? "Casque WebXR détecté ! Cliquez pour lancer la table en Réalité Mixte ou VR."
-      : "Aucun casque WebXR détecté sur ce navigateur — mode aperçu 3D actif (ouvrez cette URL en HTTPS sur le navigateur Meta Quest 3S).";
-
-    window.addEventListener("resize", () => {
-      camera.aspect = window.innerWidth / window.innerHeight;
-      camera.updateProjectionMatrix();
-      renderer.setSize(window.innerWidth, window.innerHeight);
-    });
-    renderer.setAnimationLoop(() => {
-      if (!renderer.xr.isPresenting) controls.update();
-      renderer.render(scene, camera);
-    });
+    g.position.set((u.x - data.board.width_in / 2) * INCH, 0, (u.z - data.board.height_in / 2) * INCH);
+    tableGroup.add(g);
   }
-  boot();
+
+  const setupXRButton = async (mode, label) => {
+    const btn = document.createElement("button");
+    btn.className = "xr-btn";
+    btn.textContent = label;
+    const ok = navigator.xr ? await navigator.xr.isSessionSupported(mode).catch(() => false) : false;
+    btn.disabled = !ok;
+    btn.onclick = async () => {
+      try {
+        const session = await navigator.xr.requestSession(mode, {
+          optionalFeatures: ["local-floor", "bounded-floor", "hand-tracking"]
+        });
+        renderer.xr.setSession(session);
+        statusEl.textContent = `Session ${mode} active (Meta Quest 3S).`;
+      } catch (e) {
+        statusEl.textContent = "Erreur session WebXR : " + e.message;
+      }
+    };
+    btnsEl.appendChild(btn);
+    return ok;
+  };
+
+  const arOk = await setupXRButton("immersive-ar", "Entrer en MR (Passthrough)");
+  const vrOk = await setupXRButton("immersive-vr", "Entrer en VR");
+  statusEl.textContent = (arOk || vrOk)
+    ? "Casque WebXR détecté ! Cliquez pour lancer Forge Rouge 3D en Réalité Mixte ou VR."
+    : "Aperçu 3D hors ligne actif (Three.js MIT + Quaternius CC0). Ouvrez en HTTPS sur Meta Quest 3S pour MR/VR.";
+
+  window.addEventListener("resize", () => {
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+  });
+  renderer.setAnimationLoop(() => {
+    if (!renderer.xr.isPresenting) controls.update();
+    renderer.render(scene, camera);
+  });
+}
+boot();
 </script>
 </body>
 </html>

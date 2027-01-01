@@ -1,0 +1,1521 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>OpenGrimdark 3D — Forge Rouge (Three.js MIT · Modèles CC0 Quaternius · IA RL+MCTS · WebXR Quest 3S)</title>
+<style>
+  :root {
+    --bg: #0b0c11;
+    --panel: #141720;
+    --panel2: #1d2230;
+    --border: #2c3345;
+    --text: #eef1f7;
+    --muted: #98a2b8;
+    --gold: #e0ae53;
+    --ok: #4dd48d;
+    --cyan: #59d8ff;
+    --danger: #eb5850;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; background: var(--bg); color: var(--text); font-family: system-ui, -apple-system, "Segoe UI", sans-serif; overflow: hidden; }
+  #app {
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    grid-template-columns: 1fr 370px;
+    grid-template-areas: "top top" "stage side" "bar side";
+    height: 100dvh;
+  }
+  header {
+    grid-area: top; display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap;
+    background: var(--panel); border-bottom: 1px solid var(--border); padding: 6px 10px; z-index: 15;
+  }
+  .brand { font-weight: 800; letter-spacing: 0.03em; color: var(--gold); font-size: 13px; display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+  .score-pill {
+    display: flex; align-items: center; gap: 6px; flex-wrap: wrap; background: #0e1118; border: 1px solid var(--border);
+    border-radius: 99px; padding: 3px 10px; font-size: 11px; font-weight: 700;
+  }
+  .top-btns { display: flex; gap: 5px; flex-wrap: wrap; align-items: center; }
+  button, select {
+    background: var(--panel2); color: var(--text); border: 1px solid var(--border);
+    border-radius: 8px; padding: 5px 8px; font-size: 11.5px; font-weight: 600; cursor: pointer; touch-action: manipulation;
+  }
+  button:hover, select:hover { border-color: var(--gold); }
+  button.primary { background: #3b2d14; border-color: var(--gold); color: #ffd47a; }
+  button.active { background: #1f4433; border-color: var(--ok); color: #b7ffda; }
+  button.xr-accent { background: #1b2c44; border-color: var(--cyan); color: #b8efff; }
+  button:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  #stage-wrap {
+    grid-area: stage; position: relative; overflow: hidden;
+    background: radial-gradient(circle at 50% 40%, #241614, #090a0f 85%);
+  }
+  #stage-wrap canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+  #toast {
+    position: absolute; top: 9px; left: 50%; transform: translateX(-50%);
+    background: rgba(12, 14, 21, 0.92); border: 1px solid var(--gold); color: #fff;
+    padding: 5px 12px; border-radius: 99px; font-size: 11.5px; pointer-events: none;
+    max-width: 94%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; z-index: 8;
+  }
+  #hover-tip {
+    position: absolute; bottom: 10px; left: 50%; transform: translateX(-50%);
+    background: rgba(12, 17, 26, 0.94); border: 1px solid var(--cyan); color: #dff7ff;
+    padding: 5px 12px; border-radius: 8px; font-size: 11px; pointer-events: none;
+    display: none; max-width: 94%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; z-index: 8;
+  }
+  #cam-bar {
+    position: absolute; top: 44px; left: 10px; display: flex; flex-direction: column; gap: 5px; z-index: 8;
+  }
+  #cam-bar button { padding: 4px 8px; font-size: 11px; background: rgba(20, 23, 32, 0.88); }
+  #asset-badge {
+    position: absolute; bottom: 10px; left: 10px; z-index: 8;
+    background: rgba(14, 17, 24, 0.86); border: 1px solid var(--border); border-radius: 7px;
+    padding: 4px 8px; font-size: 10.5px; color: #b7c2d8; pointer-events: none;
+  }
+
+  #action-bar {
+    grid-area: bar; background: var(--panel); border-top: 1px solid var(--border);
+    padding: 7px 10px; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+  }
+  .act-group { display: flex; gap: 5px; flex-wrap: wrap; }
+  .sel-brief { font-size: 11.5px; color: var(--muted); }
+  .sel-brief strong { color: #fff; }
+
+  aside {
+    grid-area: side; background: var(--panel); border-left: 1px solid var(--border);
+    padding: 9px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px;
+  }
+  .card { background: #10131c; border: 1px solid var(--border); border-radius: 10px; padding: 8px 9px; font-size: 11.5px; line-height: 1.45; }
+  .card h2 { font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin-bottom: 5px; }
+  .faction-ctrl { display: flex; flex-direction: column; gap: 4px; margin-top: 5px; }
+  .fac-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    padding: 4px 7px; border-radius: 7px; background: #181c28; border: 1px solid var(--border); font-size: 11px;
+  }
+  .fac-btn { padding: 2px 7px; border-radius: 5px; font-size: 10.5px; border: 1px solid #39445c; cursor: pointer; }
+  .fac-btn.ai { background: #2b2242; border-color: #7c5fd6; color: #d9cbff; }
+  .fac-btn.human { background: #1b3629; border-color: #3da371; color: #b7ffda; }
+  .team-btn { padding: 2px 6px; border-radius: 5px; font-size: 10px; background: #161a24; border: 1px solid #39445c; color: #c7d1e3; cursor: pointer; }
+  .ai-bar { display: flex; align-items: center; gap: 6px; margin-top: 5px; font-size: 10.5px; color: #c9d4e8; }
+  .meter { flex: 1; height: 7px; border-radius: 99px; background: #252b3b; overflow: hidden; display: flex; }
+  .meter-rl { background: #9b6dff; height: 100%; }
+  .meter-mcts { background: #4dd48d; height: 100%; }
+
+  .roster-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; max-height: 195px; overflow-y: auto; }
+  .u-chip {
+    display: flex; align-items: center; justify-content: space-between; gap: 4px;
+    padding: 4px 6px; border-radius: 6px; background: #181c28; border: 1px solid transparent; cursor: pointer; font-size: 10.5px;
+  }
+  .u-chip.dead { opacity: 0.32; text-decoration: line-through; }
+  .u-chip.acted { opacity: 0.6; }
+  .u-chip.sel { border-color: var(--gold); background: #2c2313; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
+  .log-box { max-height: 165px; overflow-y: auto; font-size: 11px; display: flex; flex-direction: column; gap: 4px; }
+  .log-line { padding: 4px 6px; border-radius: 5px; background: #181c27; border-left: 3px solid var(--border); }
+
+  .modal-bg {
+    position: fixed; inset: 0; background: rgba(6, 8, 12, 0.82); z-index: 60;
+    display: none; align-items: center; justify-content: center; padding: 14px;
+  }
+  .modal-bg.open { display: flex; }
+  .modal {
+    background: var(--panel); border: 1px solid var(--gold); border-radius: 12px;
+    max-width: 640px; width: 100%; max-height: 86dvh; overflow-y: auto; padding: 16px; font-size: 12.5px; line-height: 1.55;
+  }
+  .modal h2 { color: var(--gold); font-size: 15.5px; margin-bottom: 8px; }
+  .modal h3 { color: #fff; font-size: 12.5px; margin: 10px 0 4px; }
+  .modal ul { padding-left: 18px; color: #d5dce8; }
+  .modal li { margin-bottom: 4px; }
+
+  @media (max-width: 960px) {
+    #app {
+      grid-template-columns: 1fr;
+      grid-template-rows: auto 1fr auto;
+      grid-template-areas: "top" "stage" "bar";
+    }
+    aside {
+      position: fixed; right: 0; top: 48px; bottom: 0; width: min(94vw, 370px); z-index: 45;
+      transform: translateX(102%); transition: transform 0.2s ease; box-shadow: -8px 0 24px rgba(0,0,0,0.65);
+    }
+    aside.drawer-open { transform: translateX(0); }
+    #btn-drawer { display: inline-block; }
+  }
+  @media (min-width: 961px) { #btn-drawer { display: none; } }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="brand">
+      <span>🎲 OPENGRIMDARK 3D</span>
+      <span class="score-pill" id="score-pill"></span>
+    </div>
+    <div class="top-btns">
+      <select id="preset-sel" title="Configuration joueurs / IA / alliances">
+        <option value="2p_1h_1ai" selected>2J : 1 Humain vs 1 IA</option>
+        <option value="2p_2h">2J : 2 Humains (Hot-Seat)</option>
+        <option value="3p_1h_2ai">3J : 1 Humain vs 2 IA</option>
+        <option value="3p_2h_1ai">3J : 2 Humains vs 1 IA</option>
+        <option value="3p_3h">3J : 3 Humains</option>
+        <option value="4p_1h_3ai">4J : 1 Humain vs 3 IA</option>
+        <option value="4p_2h_2ai_ffa">4J : 2 Humains vs 2 IA (FFA)</option>
+        <option value="4p_2h_2ai_coop">4J : 2 Humains Alliés vs 2 IA (Co-op 2v2)</option>
+        <option value="4p_4h">4J : 4 Humains</option>
+      </select>
+      <select id="brain-sel" title="Moteur IA">
+        <option value="hybrid_adaptive" selected>🧠 IA RL Bomber-Prout + MCTS</option>
+        <option value="mcts">♟️ IA MCTS Tactique</option>
+        <option value="rl_only">🤖 IA RL Pure</option>
+        <option value="heuristic">⚡ IA Heuristique</option>
+      </select>
+      <button id="btn-xr" class="xr-accent" title="Lancer en Réalité Mixte / VR sur Meta Quest 3S">🥽 Quest 3S MR/VR</button>
+      <button id="btn-licenses">⚖️ Licences CC0/MIT</button>
+      <button id="btn-drawer">📋 Équipes</button>
+      <button onclick="location.href='play2d.html'">2D</button>
+      <button id="btn-reset" title="Nouvelle partie">↻</button>
+    </div>
+  </header>
+
+  <div id="stage-wrap">
+    <div id="toast">Chargement du moteur 3D Three.js (MIT) et des modèles Quaternius CC0…</div>
+    <div id="cam-bar">
+      <button id="cam-iso">🎥 Tactique 3D</button>
+      <button id="cam-top">🗺️ Vue Dessus</button>
+      <button id="cam-pov">👁️ Vue Figurine</button>
+    </div>
+    <div id="asset-badge">Moteur : Three.js r172 (MIT) · Modèles : Quaternius GLB (CC0 1.0)</div>
+    <div id="hover-tip"></div>
+  </div>
+
+  <div id="action-bar">
+    <div class="sel-brief" id="sel-brief">Aucun combattant actif</div>
+    <div class="act-group">
+      <button id="act-move">🏃 Bouger</button>
+      <button id="act-shoot">🎯 Tirer</button>
+      <button id="act-melee">⚔️ Assaut</button>
+      <button id="act-guard">🛡️ Garde + Overwatch 6+</button>
+      <button id="act-done" class="primary">✓ Finir</button>
+    </div>
+  </div>
+
+  <aside id="side-drawer">
+    <div class="card">
+      <h2>Tour, Alliances & Contrôle Humain / IA</h2>
+      <div id="turn-info"></div>
+      <div class="faction-ctrl" id="faction-ctrl"></div>
+    </div>
+    <div class="card">
+      <h2>Moteur IA · Bomber-Prout RL + MCTS</h2>
+      <div id="ai-telemetry"></div>
+    </div>
+    <div class="card">
+      <h2>Équipes 3D sur Forge Rouge (30×22")</h2>
+      <div class="roster-grid" id="roster-grid"></div>
+    </div>
+    <div class="card">
+      <h2>Journal de bataille 3D & jets D6</h2>
+      <div class="log-box" id="log-box"></div>
+    </div>
+  </aside>
+</div>
+
+<!-- Modale Licences & Contrôles 3D -->
+<div class="modal-bg" id="lic-modal">
+  <div class="modal">
+    <h2>⚖️ Moteurs 3D, Artefacts Open Source & Droits d'Utilisation</h2>
+    <p style="color:var(--muted); margin-bottom:8px;">Cette édition 3D fonctionne <strong>100 % hors ligne / LAN</strong> (zéro CDN externe) avec des licences <strong>MIT</strong>, <strong>Apache-2.0</strong> et <strong>CC0 1.0 (Domaine public)</strong> autorisant librement l'usage personnel et commercial.</p>
+    <h3>1. Moteurs 3D & XR open source</h3>
+    <ul>
+      <li><strong>Three.js r172 (Licence MIT) :</strong> embarqué dans <code>web/vendor/three/</code> (WebGL PBR + ombres douces + <code>OrbitControls</code> + <code>GLTFLoader</code> + <strong>WebXR Meta Quest 3S</strong>).</li>
+      <li><strong>Godot 4.7.1-stable + OpenXR (Licence MIT) :</strong> projet natif dans <code>godot_xr/</code> avec <code>godot-xr-tools</code> et <code>godot_openxr_vendors</code> v5.2.1 (Passthrough MR & Hand Tracking).</li>
+    </ul>
+    <h3>2. Artefacts 3D GLB (Quaternius — CC0 1.0 Domaine public)</h3>
+    <ul>
+      <li><code>azur_trooper.glb</code> (<em>Cyberpunk Pack</em>) · <code>viride_brute.glb</code> (<em>Cyberpunk Pack</em>) · <code>carapace_bio.glb</code> (<em>Easy Enemies Pack</em>) · <code>acier_heavy.glb</code> (<em>Cyberpunk Pack</em>).</li>
+      <li><code>ruin_wall.glb</code>, <code>fan_vent.glb</code>, <code>objective_pad.glb</code> (<em>Modular Sci-Fi Pack</em>) — empreintes SHA-256 vérifiées dans <code>data/assets_manifest.json</code>.</li>
+    </ul>
+    <h3>3. Commandes 3D</h3>
+    <ul>
+      <li><strong>Souris / Tactile :</strong> glisser gauche = orbite, glisser droit / 2 doigts = déplacer, molette / pincer = zoom.</li>
+      <li><strong>Jouer :</strong> cliquez une figurine prête (halo doré), puis cliquez sur le tapis martien dans le cercle vert pour avancer, ou cliquez un ennemi pour tirer / lancer un assaut.</li>
+      <li><strong>Règles actives :</strong> 2 PA/figurine, <strong>Overwatch 6+</strong> (anneau cyan), <strong>Moral / Ébranlement 2D6</strong> à 1 PV, prévisualisation Mathhammer au survol, Co-op 2v2 et IA Hybride RL Bomber-Prout + MCTS.</li>
+    </ul>
+    <div style="margin-top:12px; text-align:right;">
+      <button class="primary" onclick="closeModal('lic-modal')">Fermer — Retour à la bataille 3D</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modale Fin de partie -->
+<div class="modal-bg" id="win-modal">
+  <div class="modal" style="text-align:center;">
+    <h2 id="win-title">Fin de bataille 3D</h2>
+    <div id="win-desc" style="margin:10px 0 14px; color:#dce3f0;"></div>
+    <button class="primary" onclick="resetGame(); closeModal('win-modal');">Rejouer une partie</button>
+  </div>
+</div>
+
+<script type="module">
+import * as THREE from "./vendor/three/three.module.min.js";
+import { OrbitControls } from "./vendor/three/OrbitControls.js";
+import { GLTFLoader } from "./vendor/three/GLTFLoader.js";
+
+const BOARD = {
+  w: 30, h: 22,
+  walkways: [
+    { x: 15.0, z: 4.2,  w: 24.4, d: 3.5, pattern: "plates" },
+    { x: 15.0, z: 12.4, w: 26.4, d: 2.3, pattern: "cross"  },
+    { x: 13.2, z: 17.6, w: 18.6, d: 4.0, pattern: "ribs"   }
+  ],
+  drains: [
+    { x: 14.3, z: 5.5, r: 0.65 }, { x: 15.8, z: 5.5, r: 0.65 },
+    { x: 25.0, z: 17.5, r: 0.9 }, { x: 2.0, z: 12.8, r: 0.7 }
+  ],
+  scorchMarks: [
+    { x: 23.6, z: 8.1, rx: 2.2, rz: 1.5 },
+    { x: 9.2,  z: 9.3, rx: 2.4, rz: 1.6 },
+    { x: 19.6, z: 16.4, rx: 2.0, rz: 1.3 },
+    { x: 5.6,  z: 4.3, rx: 2.0, rz: 1.3 }
+  ],
+  objectives: [
+    { id: "O1", label: "Forge Nord", x: 15.0, z: 4.2 },
+    { id: "O2", label: "Carrefour",  x: 15.0, z: 11.4 },
+    { id: "O3", label: "Quai Sud",   x: 15.0, z: 18.4 }
+  ]
+};
+
+const TERRAIN = [
+  { id: "ruin-nw-a",      kind: "gothic_ruin",   x: 4.6,  z: 4.5,  w: 4.4, d: 0.6, h: 3.6, rot: 0.0 },
+  { id: "ruin-nw-b",      kind: "gothic_ruin",   x: 2.7,  z: 3.1,  w: 0.6, d: 3.0, h: 3.6, rot: 0.0 },
+  { id: "ruin-n-mid",     kind: "gothic_ruin",   x: 12.4, z: 2.4,  w: 0.7, d: 4.4, h: 4.2, rot: 0.0 },
+  { id: "ruin-ne-a",      kind: "gothic_ruin",   x: 20.6, z: 1.3,  w: 4.8, d: 0.6, h: 4.4, rot: 0.0 },
+  { id: "ruin-ne-b",      kind: "gothic_ruin",   x: 22.8, z: 3.1,  w: 0.6, d: 3.8, h: 4.4, rot: 0.0 },
+  { id: "barricade-ne",   kind: "fan_barricade", x: 17.2, z: 4.9,  w: 3.4, d: 0.5, h: 1.9, rot: 0.0 },
+  { id: "ruin-mid-w-a",   kind: "gothic_ruin",   x: 10.2, z: 9.1,  w: 4.6, d: 0.6, h: 3.4, rot: 0.0 },
+  { id: "ruin-mid-w-b",   kind: "gothic_ruin",   x: 11.8, z: 9.5,  w: 0.6, d: 2.4, h: 3.4, rot: 0.0 },
+  { id: "barricade-ctr",  kind: "fan_barricade", x: 17.8, z: 11.3, w: 3.6, d: 0.5, h: 1.9, rot: 0.0 },
+  { id: "ruin-east-a",    kind: "gothic_ruin",   x: 26.2, z: 8.4,  w: 0.6, d: 3.8, h: 3.5, rot: 0.0 },
+  { id: "ruin-east-b",    kind: "gothic_ruin",   x: 25.4, z: 7.1,  w: 2.2, d: 0.6, h: 3.5, rot: 0.0 },
+  { id: "ruin-sw-a",      kind: "gothic_ruin",   x: 1.6,  z: 17.2, w: 0.6, d: 4.8, h: 4.3, rot: 0.12 },
+  { id: "ruin-sw-b",      kind: "gothic_ruin",   x: 3.6,  z: 15.6, w: 4.2, d: 0.6, h: 4.3, rot: 0.12 },
+  { id: "barricade-sw",   kind: "fan_barricade", x: 11.6, z: 18.0, w: 0.5, d: 3.4, h: 2.1, rot: 0.18 },
+  { id: "barricade-se-a", kind: "fan_barricade", x: 21.8, z: 19.8, w: 5.0, d: 0.5, h: 2.4, rot: 0.0 },
+  { id: "barricade-se-b", kind: "fan_barricade", x: 23.6, z: 19.8, w: 0.5, d: 2.4, h: 2.4, rot: 0.0 }
+];
+
+// Politique RL entraînée en self-play CPU (240 épisodes — data/rl_policy_forge_rouge.json)
+const RL_POLICY = {
+  actions: ["ADVANCE_OBJ", "ADVANCE_FLANK", "SHOOT_BEST", "MELEE_BEST", "GUARD_OVERWATCH"],
+  weights: [
+    [0.0238, -0.0093, 0.0613, 1.0789, 0.0265, -0.1469, -0.1783, -0.0163, 0.6751, 0.4995],
+    [-0.2294, 0.3241, 0.0117, -0.0596, -0.6734, -0.9195, -0.0531, 0.0057, 0.095, -0.0955],
+    [0.4526, 0.4195, 0.6785, 0.1904, 0.1446, 2.0526, 1.8636, -0.2148, 0.1814, 0.005],
+    [0.236, 0.7127, -0.0236, -0.0027, 0.0073, 0.2326, 0.264, 2.636, 0.0328, 0.3192],
+    [-0.483, -1.3469, -0.3279, -0.9069, -0.1051, -0.3188, -0.0961, -0.0106, -0.1843, -0.2281]
+  ],
+  initialAdaptive: { rl: 0.424, mcts: 0.576 }
+};
+
+const BROWSER_PROFILE = (() => {
+  const mobile = /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent || "") || window.innerWidth < 760;
+  const cores = navigator.hardwareConcurrency || 4;
+  return {
+    mobile,
+    label: mobile ? "Mobile 3D Adaptatif" : `Desktop WebGL (${cores} cœurs CPU)`,
+    aiDelayMs: mobile ? 360 : 420
+  };
+})();
+
+const SETUP_PRESETS = {
+  "2p_1h_1ai":      { factions: ["Azur", "Viride"], ai: { Azur: false, Viride: true }, teams: { Azur: 0, Viride: 1 }, label: "2J : 1 Humain vs 1 IA" },
+  "2p_2h":          { factions: ["Azur", "Viride"], ai: { Azur: false, Viride: false }, teams: { Azur: 0, Viride: 1 }, label: "2J : 2 Humains (Hot-Seat)" },
+  "3p_1h_2ai":      { factions: ["Azur", "Viride", "Carapace"], ai: { Azur: false, Viride: true, Carapace: true }, teams: { Azur: 0, Viride: 1, Carapace: 2 }, label: "3J : 1 Humain vs 2 IA" },
+  "3p_2h_1ai":      { factions: ["Azur", "Viride", "Carapace"], ai: { Azur: false, Viride: false, Carapace: true }, teams: { Azur: 0, Viride: 1, Carapace: 2 }, label: "3J : 2 Humains vs 1 IA" },
+  "3p_3h":          { factions: ["Azur", "Viride", "Carapace"], ai: { Azur: false, Viride: false, Carapace: false }, teams: { Azur: 0, Viride: 1, Carapace: 2 }, label: "3J : 3 Humains" },
+  "4p_1h_3ai":      { factions: ["Azur", "Viride", "Carapace", "Acier"], ai: { Azur: false, Viride: true, Carapace: true, Acier: true }, teams: { Azur: 0, Viride: 1, Carapace: 2, Acier: 3 }, label: "4J : 1 Humain vs 3 IA" },
+  "4p_2h_2ai_ffa":  { factions: ["Azur", "Viride", "Carapace", "Acier"], ai: { Azur: false, Viride: false, Carapace: true, Acier: true }, teams: { Azur: 0, Viride: 1, Carapace: 2, Acier: 3 }, label: "4J : 2 Humains vs 2 IA (FFA)" },
+  "4p_2h_2ai_coop": { factions: ["Azur", "Viride", "Carapace", "Acier"], ai: { Azur: false, Viride: false, Carapace: true, Acier: true }, teams: { Azur: 1, Viride: 1, Carapace: 2, Acier: 2 }, label: "4J : Co-op 2v2 (2H Alliés vs 2 IA)" },
+  "4p_4h":          { factions: ["Azur", "Viride", "Carapace", "Acier"], ai: { Azur: false, Viride: false, Carapace: false, Acier: false }, teams: { Azur: 0, Viride: 1, Carapace: 2, Acier: 3 }, label: "4J : 4 Humains" }
+};
+
+const FACTION_META = {
+  Azur:     { label: "Azur",     color: "#2255df", hex: 0x2255df, text: "#6fa0ff", modelKey: "azur" },
+  Viride:   { label: "Viride",   color: "#74853b", hex: 0x74853b, text: "#a7be5c", modelKey: "viride" },
+  Carapace: { label: "Carapace", color: "#5e2b99", hex: 0x6c32b5, text: "#c590ff", modelKey: "carapace" },
+  Acier:    { label: "Acier",    color: "#6b788b", hex: 0x6b788b, text: "#b6c2d4", modelKey: "acier" }
+};
+
+const FACTION_ROSTERS = {
+  Azur: [
+    { id: "az-1", faction: "Azur", name: "Sentinelle NO",  role: "Tireur",    color: "#2255df", base_mm: 32, x: 7.8,  z: 2.8,  m: 6, rng: 24, a: 4, bs: 3, s: 4, ap: -1, d: 1, t: 4, sv: 3, inv: null, w: 2, fnp: null },
+    { id: "az-2", faction: "Azur", name: "Tireur NE",      role: "Tireur",    color: "#2255df", base_mm: 32, x: 18.8, z: 2.8,  m: 6, rng: 24, a: 4, bs: 3, s: 4, ap: -1, d: 1, t: 4, sv: 3, inv: null, w: 2, fnp: null },
+    { id: "az-3", faction: "Azur", name: "Flanqueur E",    role: "Éclaireur", color: "#2255df", base_mm: 32, x: 23.6, z: 2.9,  m: 6, rng: 24, a: 4, bs: 3, s: 4, ap: -1, d: 1, t: 4, sv: 3, inv: null, w: 2, fnp: null },
+    { id: "az-4", faction: "Azur", name: "Assaut Ouest",   role: "Assaut",    color: "#2255df", base_mm: 32, x: 7.4,  z: 7.4,  m: 6, rng: 18, a: 4, bs: 3, s: 4, ap: -1, d: 1, t: 4, sv: 3, inv: null, w: 2, fnp: null },
+    { id: "az-5", faction: "Azur", name: "Briseur Centre", role: "Briseur",   color: "#2255df", base_mm: 32, x: 10.1, z: 10.9, m: 6, rng: 18, a: 4, bs: 3, s: 5, ap: -1, d: 1, t: 4, sv: 3, inv: null, w: 2, fnp: null },
+    { id: "az-6", faction: "Azur", name: "Capitaine Azur", role: "Chef",      color: "#1a48f0", base_mm: 40, x: 16.5, z: 15.2, m: 6, rng: 18, a: 5, bs: 2, s: 7, ap: -2, d: 2, t: 4, sv: 3, inv: 4,    w: 4, fnp: null, weapon: "plasma" },
+    { id: "az-7", faction: "Azur", name: "Soutien Sud",    role: "Soutien",   color: "#2255df", base_mm: 32, x: 10.6, z: 17.5, m: 6, rng: 24, a: 4, bs: 3, s: 4, ap: -1, d: 1, t: 4, sv: 3, inv: null, w: 2, fnp: null }
+  ],
+  Viride: [
+    { id: "vi-1", faction: "Viride", name: "Faucheur Centre", role: "Fléau",   color: "#74853b", base_mm: 32, x: 20.9, z: 7.5,  m: 5, rng: 12, a: 6, bs: 3, s: 6, ap: -2, d: 2, t: 5, sv: 3, inv: null, w: 3, fnp: 5, weapon: "flail" },
+    { id: "vi-2", faction: "Viride", name: "Champion Est",    role: "Chef",    color: "#637330", base_mm: 32, x: 27.6, z: 8.2,  m: 5, rng: 18, a: 5, bs: 3, s: 5, ap: -2, d: 2, t: 5, sv: 3, inv: 5,    w: 3, fnp: 5 },
+    { id: "vi-3", faction: "Viride", name: "Garde Centre",    role: "Lourd",   color: "#74853b", base_mm: 32, x: 13.4, z: 10.6, m: 5, rng: 18, a: 4, bs: 3, s: 5, ap: -1, d: 1, t: 5, sv: 3, inv: null, w: 2, fnp: 5 },
+    { id: "vi-4", faction: "Viride", name: "Traqueur Ouest",  role: "Lourd",   color: "#74853b", base_mm: 32, x: 4.2,  z: 13.1, m: 5, rng: 18, a: 4, bs: 3, s: 5, ap: -1, d: 1, t: 5, sv: 3, inv: null, w: 2, fnp: 5 },
+    { id: "vi-5", faction: "Viride", name: "Embusqué SO",     role: "Lourd",   color: "#74853b", base_mm: 32, x: 3.4,  z: 17.6, m: 5, rng: 18, a: 4, bs: 3, s: 5, ap: -1, d: 1, t: 5, sv: 3, inv: null, w: 2, fnp: 5 },
+    { id: "vi-6", faction: "Viride", name: "Brute Sud",       role: "Lourd",   color: "#74853b", base_mm: 32, x: 19.2, z: 18.6, m: 5, rng: 18, a: 4, bs: 3, s: 5, ap: -1, d: 1, t: 5, sv: 3, inv: null, w: 2, fnp: 5 },
+    { id: "vi-7", faction: "Viride", name: "Vétéran SE",      role: "Vétéran", color: "#74853b", base_mm: 32, x: 26.4, z: 19.8, m: 5, rng: 18, a: 5, bs: 3, s: 5, ap: -1, d: 2, t: 5, sv: 3, inv: null, w: 2, fnp: 5 }
+  ],
+  Carapace: [
+    { id: "ca-1", faction: "Carapace", name: "Rôdeur Est",       role: "Bio-scout", color: "#5e2b99", base_mm: 28, x: 25.0, z: 12.0, m: 7, rng: 12, a: 5, bs: 3, s: 4, ap: -1, d: 1, t: 4, sv: 4, inv: null, w: 2, fnp: null },
+    { id: "ca-2", faction: "Carapace", name: "Griffe Nord-Est",  role: "Essaim",    color: "#5e2b99", base_mm: 28, x: 27.6, z: 3.4,  m: 7, rng: 12, a: 5, bs: 3, s: 4, ap: -1, d: 1, t: 4, sv: 4, inv: null, w: 2, fnp: null },
+    { id: "ca-3", faction: "Carapace", name: "Bondisseur Est",   role: "Essaim",    color: "#5e2b99", base_mm: 28, x: 28.0, z: 14.8, m: 7, rng: 12, a: 5, bs: 3, s: 4, ap: -1, d: 1, t: 4, sv: 4, inv: null, w: 2, fnp: null },
+    { id: "ca-4", faction: "Carapace", name: "Alpha Carapace",   role: "Chef",      color: "#4a1f82", base_mm: 36, x: 27.8, z: 5.2,  m: 7, rng: 14, a: 6, bs: 3, s: 6, ap: -2, d: 2, t: 5, sv: 3, inv: 5,    w: 3, fnp: null },
+    { id: "ca-5", faction: "Carapace", name: "Pisteuse Sud-Est", role: "Essaim",    color: "#5e2b99", base_mm: 28, x: 23.0, z: 15.2, m: 7, rng: 12, a: 5, bs: 3, s: 4, ap: -1, d: 1, t: 4, sv: 4, inv: null, w: 2, fnp: null }
+  ],
+  Acier: [
+    { id: "ac-1", faction: "Acier", name: "Rempart NO",     role: "Vétéran", color: "#6b788b", base_mm: 36, x: 2.0,  z: 7.4,  m: 5, rng: 24, a: 4, bs: 3, s: 6, ap: -2, d: 2, t: 5, sv: 2, inv: 5, w: 3, fnp: null },
+    { id: "ac-2", faction: "Acier", name: "Canon Ouest",    role: "Lourd",   color: "#6b788b", base_mm: 36, x: 2.0,  z: 10.6, m: 5, rng: 24, a: 4, bs: 3, s: 6, ap: -2, d: 2, t: 5, sv: 2, inv: 5, w: 3, fnp: null },
+    { id: "ac-3", faction: "Acier", name: "Commandeur Fer", role: "Chef",    color: "#556173", base_mm: 40, x: 5.2,  z: 1.8,  m: 5, rng: 24, a: 5, bs: 2, s: 7, ap: -2, d: 2, t: 5, sv: 2, inv: 4, w: 4, fnp: null },
+    { id: "ac-4", faction: "Acier", name: "Sentinelle SO",  role: "Vétéran", color: "#6b788b", base_mm: 36, x: 6.4,  z: 20.1, m: 5, rng: 24, a: 4, bs: 3, s: 6, ap: -2, d: 2, t: 5, sv: 2, inv: 5, w: 3, fnp: null }
+  ]
+};
+
+// =========================================================================
+// 1. MOTEUR 3D THREE.JS (MIT) + CHARGEMENT DES MODÈLES QUATERNIUS CC0 (.glb)
+// =========================================================================
+const stageWrap = document.getElementById("stage-wrap");
+const scene = new THREE.Scene();
+scene.fog = new THREE.FogExp2(0x130d0c, 0.011);
+
+const camera = new THREE.PerspectiveCamera(48, 1, 0.1, 160);
+camera.position.set(0, 22, 23);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, BROWSER_PROFILE.mobile ? 1.5 : 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.12;
+renderer.xr.enabled = true;
+stageWrap.appendChild(renderer.domElement);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.07;
+controls.maxPolarAngle = Math.PI * 0.48;
+controls.minDistance = 4;
+controls.maxDistance = 52;
+controls.target.set(0, 0.4, 0);
+
+// Éclairage cinématique martien
+scene.add(new THREE.HemisphereLight(0xffdfc2, 0x2a1a1c, 0.85));
+const sun = new THREE.DirectionalLight(0xfff1dc, 2.1);
+sun.position.set(16, 26, 12);
+sun.castShadow = true;
+sun.shadow.mapSize.set(BROWSER_PROFILE.mobile ? 1024 : 2048, BROWSER_PROFILE.mobile ? 1024 : 2048);
+sun.shadow.camera.left = -20; sun.shadow.camera.right = 20;
+sun.shadow.camera.top = 16; sun.shadow.camera.bottom = -16;
+sun.shadow.camera.near = 2; sun.shadow.camera.far = 65;
+sun.shadow.bias = -0.0005;
+scene.add(sun);
+
+const rimLight = new THREE.DirectionalLight(0x6ba6ff, 0.55);
+rimLight.position.set(-18, 12, -16);
+scene.add(rimLight);
+
+// Racine de la table 3D (en pouces pour la vue bureau ; redimensionnable 1:1 en WebXR)
+const tableRoot = new THREE.Group();
+scene.add(tableRoot);
+
+function boardTo3D(bx, bz, by = 0) {
+  return new THREE.Vector3(bx - BOARD.w / 2, by, bz - BOARD.h / 2);
+}
+function worldToBoard(pt) {
+  const lp = tableRoot.worldToLocal(pt.clone());
+  return { x: lp.x + BOARD.w / 2, z: lp.z + BOARD.h / 2 };
+}
+
+// Texture PBR martienne procédurale haute résolution (Albedo + Bump)
+function createMartianTextures() {
+  const tw = 1200, th = 880;
+  const c = document.createElement("canvas"); c.width = tw; c.height = th;
+  const g = c.getContext("2d");
+  const sx = tw / BOARD.w, sy = th / BOARD.h;
+
+  const bg = g.createRadialGradient(tw * 0.5, th * 0.45, 60, tw * 0.5, th * 0.5, tw * 0.72);
+  bg.addColorStop(0, "#b4412a"); bg.addColorStop(0.6, "#953120"); bg.addColorStop(1, "#782417");
+  g.fillStyle = bg; g.fillRect(0, 0, tw, th);
+
+  let seed = 1337;
+  const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+  for (let i = 0; i < 15000; i++) {
+    const x = rnd() * tw, y = rnd() * th, sz = 1 + rnd() * 2.8, pick = rnd();
+    g.fillStyle = pick < 0.35 ? "rgba(86,22,12,0.45)" : pick < 0.75 ? "rgba(196,82,52,0.34)" : "rgba(232,144,96,0.28)";
+    g.fillRect(x, y, sz, sz * (0.7 + rnd() * 0.6));
+  }
+  for (let i = 0; i < 95; i++) {
+    const x = rnd() * tw, y = rnd() * th, r = 3 + rnd() * 6;
+    g.fillStyle = rnd() < 0.5 ? "#c98b5b" : "#9c6744";
+    g.beginPath(); g.ellipse(x, y, r, r * 0.7, rnd() * 3, 0, Math.PI * 2); g.fill();
+  }
+  for (const sc of BOARD.scorchMarks) {
+    const sg = g.createRadialGradient(sc.x * sx, sc.z * sy, 4, sc.x * sx, sc.z * sy, sc.rx * sx);
+    sg.addColorStop(0, "rgba(26,15,12,0.62)"); sg.addColorStop(1, "rgba(26,15,12,0)");
+    g.fillStyle = sg; g.beginPath(); g.ellipse(sc.x * sx, sc.z * sy, sc.rx * sx, sc.rz * sy, 0, 0, Math.PI * 2); g.fill();
+  }
+  for (const wk of BOARD.walkways) {
+    const x0 = (wk.x - wk.w / 2) * sx, y0 = (wk.z - wk.d / 2) * sy, ww = wk.w * sx, hh = wk.d * sy;
+    g.fillStyle = "rgba(62,46,38,0.86)"; g.fillRect(x0, y0, ww, hh);
+    g.strokeStyle = "rgba(25,16,13,0.9)"; g.lineWidth = 3; g.strokeRect(x0, y0, ww, hh);
+    if (wk.pattern === "cross") {
+      const tile = hh;
+      for (let tx = x0; tx < x0 + ww - tile * 0.4; tx += tile) {
+        g.strokeStyle = "rgba(155,112,78,0.5)"; g.lineWidth = 2; g.strokeRect(tx + 3, y0 + 3, tile - 6, hh - 6);
+        g.beginPath();
+        g.moveTo(tx + 5, y0 + 5); g.lineTo(tx + tile - 5, y0 + hh - 5);
+        g.moveTo(tx + tile - 5, y0 + 5); g.lineTo(tx + 5, y0 + hh - 5);
+        g.stroke();
+      }
+    } else if (wk.pattern === "ribs") {
+      const step = sx * 1.15;
+      for (let tx = x0 + 6; tx < x0 + ww - 6; tx += step) {
+        g.fillStyle = "rgba(96,70,54,0.6)"; g.fillRect(tx, y0 + 8, step * 0.48, hh - 16);
+      }
+    } else {
+      const step = sx * 2.4;
+      g.strokeStyle = "rgba(135,100,72,0.42)"; g.lineWidth = 2;
+      for (let tx = x0 + step; tx < x0 + ww; tx += step) { g.beginPath(); g.moveTo(tx, y0); g.lineTo(tx, y0 + hh); g.stroke(); }
+    }
+  }
+  for (const dr of BOARD.drains) {
+    const cx = dr.x * sx, cy = dr.z * sy, r = dr.r * sx;
+    g.fillStyle = "rgba(44,30,22,0.85)"; g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = "rgba(160,108,72,0.65)"; g.lineWidth = 2; g.stroke();
+  }
+  g.strokeStyle = "rgba(22,8,6,0.55)"; g.lineWidth = 3;
+  g.beginPath(); g.moveTo(tw / 2, 0); g.lineTo(tw / 2, th); g.stroke();
+  g.beginPath(); g.moveTo(0, th / 2); g.lineTo(tw, th / 2); g.stroke();
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  return tex;
+}
+
+const martianTex = createMartianTextures();
+const groundMesh = new THREE.Mesh(
+  new THREE.BoxGeometry(BOARD.w, 0.5, BOARD.h),
+  new THREE.MeshStandardMaterial({ map: martianTex, roughness: 0.9, metalness: 0.08 })
+);
+groundMesh.position.y = -0.25;
+groundMesh.receiveShadow = true;
+groundMesh.name = "board_ground";
+tableRoot.add(groundMesh);
+
+// Bordure dorée du plateau
+const rimMat = new THREE.MeshStandardMaterial({ color: 0x3b2a1b, metalness: 0.5, roughness: 0.5 });
+const frameGeo = new THREE.BoxGeometry(BOARD.w + 0.6, 0.56, BOARD.h + 0.6);
+const frameMesh = new THREE.Mesh(frameGeo, rimMat);
+frameMesh.position.y = -0.32;
+tableRoot.add(frameMesh);
+
+const terrainGroup = new THREE.Group();
+const objectiveGroup = new THREE.Group();
+const unitsGroup = new THREE.Group();
+const overlayGroup = new THREE.Group();
+const fxGroup = new THREE.Group();
+tableRoot.add(terrainGroup, objectiveGroup, unitsGroup, overlayGroup, fxGroup);
+
+const GLB_CACHE = {};
+const MODEL_URLS = {
+  azur:     "../assets/models_cc0/azur_trooper.glb",
+  viride:   "../assets/models_cc0/viride_brute.glb",
+  carapace: "../assets/models_cc0/carapace_bio.glb",
+  acier:    "../assets/models_cc0/acier_heavy.glb",
+  ruin:     "../assets/models_cc0/ruin_wall.glb",
+  fan:      "../assets/models_cc0/fan_vent.glb",
+  obj:      "../assets/models_cc0/objective_pad.glb"
+};
+
+async function loadAllCC0Models() {
+  const loader = new GLTFLoader();
+  let loadedCount = 0;
+  await Promise.all(Object.entries(MODEL_URLS).map(async ([key, url]) => {
+    try {
+      const gltf = await loader.loadAsync(url);
+      const root = gltf.scene;
+      // Normalise le modèle pour reposer exactement à y = 0 et hauteur unitaire = 1
+      const box = new THREE.Box3().setFromObject(root);
+      const size = new THREE.Vector3(); box.getSize(size);
+      const center = new THREE.Vector3(); box.getCenter(center);
+      const maxH = Math.max(size.y, 0.001);
+      const wrapper = new THREE.Group();
+      root.position.set(-center.x, -box.min.y, -center.z);
+      wrapper.add(root);
+      wrapper.userData = { normH: maxH, normW: Math.max(size.x, 0.001), normD: Math.max(size.z, 0.001) };
+      GLB_CACHE[key] = wrapper;
+      loadedCount++;
+    } catch (e) {
+      GLB_CACHE[key] = null;
+    }
+  }));
+  document.getElementById("asset-badge").textContent =
+    `Moteur : Three.js r172 (MIT) · Modèles Quaternius CC0 chargés : ${loadedCount}/${Object.keys(MODEL_URLS).length}`;
+}
+
+function cloneTintedModel(key, tintHex, targetHeight, targetWidth = null, targetDepth = null) {
+  const tpl = GLB_CACHE[key];
+  if (!tpl) return null;
+  const clone = tpl.clone(true);
+  const { normH, normW, normD } = tpl.userData;
+  if (targetWidth && targetDepth) {
+    clone.scale.set(targetWidth / normW, targetHeight / normH, targetDepth / normD);
+  } else {
+    const sc = targetHeight / normH;
+    clone.scale.setScalar(sc);
+  }
+  const tint = tintHex != null ? new THREE.Color(tintHex) : null;
+  clone.traverse(child => {
+    if (child.isMesh) {
+      child.castShadow = true;
+      child.receiveShadow = true;
+      if (child.material) {
+        const m = child.material.clone();
+        if (tint && m.color) {
+          m.color.lerp(tint, 0.62);
+        }
+        m.roughness = Math.min(0.85, (m.roughness ?? 0.55));
+        m.metalness = Math.max(0.22, (m.metalness ?? 0.25));
+        child.material = m;
+      }
+    }
+  });
+  return clone;
+}
+
+const fanMeshes = [];
+function build3DTerrain() {
+  terrainGroup.clear();
+  fanMeshes.length = 0;
+  for (const t of TERRAIN) {
+    const g = new THREE.Group();
+    g.position.copy(boardTo3D(t.x, t.z, 0));
+    g.rotation.y = -(t.rot || 0);
+
+    // Base architecturale fiable correspondant exactement à la boîte de collision LoS
+    const isFan = t.kind === "fan_barricade";
+    const wallMat = new THREE.MeshStandardMaterial({
+      color: isFan ? 0x9b948b : 0x6c635b,
+      roughness: isFan ? 0.65 : 0.88,
+      metalness: isFan ? 0.42 : 0.18
+    });
+    const core = new THREE.Mesh(new THREE.BoxGeometry(t.w, t.h, t.d), wallMat);
+    core.position.y = t.h / 2;
+    core.castShadow = true;
+    core.receiveShadow = true;
+    g.add(core);
+
+    // Habillage GLB Quaternius CC0 sur le décor
+    if (isFan) {
+      const vent = cloneTintedModel("fan", 0x3b3532, Math.min(t.h * 0.72, 1.35));
+      if (vent) {
+        vent.position.set(0, t.h * 0.18, 0);
+        if (t.d > t.w) vent.rotation.y = Math.PI / 2;
+        g.add(vent);
+        fanMeshes.push(vent);
+      }
+      // Bordure dorée tactique indiquant "Couvert bas (< 3")"
+      const trim = new THREE.Mesh(
+        new THREE.BoxGeometry(t.w + 0.06, 0.12, t.d + 0.06),
+        new THREE.MeshStandardMaterial({ color: 0xe0ae53, metalness: 0.6, roughness: 0.4 })
+      );
+      trim.position.y = t.h + 0.05;
+      g.add(trim);
+    } else {
+      const ruinModel = cloneTintedModel("ruin", 0x776c63, t.h, Math.max(t.w, t.d) * 0.96, Math.min(t.w, t.d) * 1.15);
+      if (ruinModel) {
+        if (t.d > t.w) ruinModel.rotation.y = Math.PI / 2;
+        g.add(ruinModel);
+      }
+    }
+    terrainGroup.add(g);
+  }
+}
+
+const objectiveVisuals = [];
+function build3DObjectives() {
+  objectiveGroup.clear();
+  objectiveVisuals.length = 0;
+  for (const obj of BOARD.objectives) {
+    const g = new THREE.Group();
+    g.position.copy(boardTo3D(obj.x, obj.z, 0.02));
+    const pad = cloneTintedModel("obj", 0xe0ae53, 0.55);
+    if (pad) g.add(pad);
+    const ring = new THREE.Mesh(
+      new THREE.RingGeometry(2.86, 3.0, 48),
+      new THREE.MeshBasicMaterial({ color: 0xe0ae53, side: THREE.DoubleSide, transparent: true, opacity: 0.72 })
+    );
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.y = 0.03;
+    g.add(ring);
+
+    const disc = new THREE.Mesh(
+      new THREE.CircleGeometry(2.86, 48),
+      new THREE.MeshBasicMaterial({ color: 0xe0ae53, side: THREE.DoubleSide, transparent: true, opacity: 0.11 })
+    );
+    disc.rotation.x = -Math.PI / 2;
+    disc.position.y = 0.02;
+    g.add(disc);
+    objectiveGroup.add(g);
+    objectiveVisuals.push({ obj, ring, disc });
+  }
+}
+
+function makeHPBadgeSprite(text, colorStr) {
+  const c = document.createElement("canvas"); c.width = 160; c.height = 44;
+  const g = c.getContext("2d");
+  g.fillStyle = "rgba(10,12,18,0.82)";
+  g.fillRect(4, 4, 152, 36);
+  g.strokeStyle = colorStr; g.lineWidth = 3;
+  g.strokeRect(4, 4, 152, 36);
+  g.fillStyle = "#ffffff"; g.font = "bold 20px system-ui"; g.textAlign = "center"; g.textBaseline = "middle";
+  g.fillText(text, 80, 23);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false }));
+  sp.scale.set(2.3, 0.63, 1);
+  return sp;
+}
+
+const unitMeshes = new Map();
+function build3DUnits() {
+  unitsGroup.clear();
+  unitMeshes.clear();
+  for (const u of G.units) {
+    const g = new THREE.Group();
+    g.position.copy(boardTo3D(u.x, u.z, 0));
+    g.userData = { unitId: u.id };
+
+    const meta = FACTION_META[u.faction];
+    const rad = Math.max(0.58, (u.base_mm / 25.4) * 0.55);
+    const base = new THREE.Mesh(
+      new THREE.CylinderGeometry(rad, rad * 1.09, 0.22, 24),
+      new THREE.MeshStandardMaterial({ color: meta.hex, roughness: 0.45, metalness: 0.35 })
+    );
+    base.position.y = 0.11;
+    base.castShadow = true; base.receiveShadow = true;
+    base.userData = { unitId: u.id };
+    g.add(base);
+
+    const targetH = u.role === "Chef" ? 2.45 : u.faction === "Carapace" ? 1.55 : 2.05;
+    let body = cloneTintedModel(meta.modelKey, meta.hex, targetH);
+    if (!body) {
+      body = new THREE.Mesh(
+        new THREE.CapsuleGeometry(rad * 0.55, targetH * 0.55, 6, 12),
+        new THREE.MeshStandardMaterial({ color: meta.hex, roughness: 0.4, metalness: 0.45 })
+      );
+      body.position.y = targetH * 0.55;
+    } else {
+      body.position.y = 0.2;
+    }
+    body.traverse(c => { c.userData = { unitId: u.id }; });
+    g.add(body);
+
+    // Anneau sélection / prêt
+    const selRing = new THREE.Mesh(
+      new THREE.RingGeometry(rad * 1.15, rad * 1.42, 32),
+      new THREE.MeshBasicMaterial({ color: 0xffd47a, side: THREE.DoubleSide, transparent: true, opacity: 0.9 })
+    );
+    selRing.rotation.x = -Math.PI / 2; selRing.position.y = 0.05;
+    selRing.visible = false;
+    g.add(selRing);
+
+    // Anneau Overwatch 6+ (cyan)
+    const owRing = new THREE.Mesh(
+      new THREE.RingGeometry(rad * 1.45, rad * 1.65, 32),
+      new THREE.MeshBasicMaterial({ color: 0x59d8ff, side: THREE.DoubleSide, transparent: true, opacity: 0.85 })
+    );
+    owRing.rotation.x = -Math.PI / 2; owRing.position.y = 0.06;
+    owRing.visible = false;
+    g.add(owRing);
+
+    // Badge PV flottant
+    const badge = makeHPBadgeSprite(`${u.id} ${u.hp}/${u.w}`, meta.text);
+    badge.position.y = targetH + 0.72;
+    g.add(badge);
+
+    // Cylindre hitbox invisible confortable pour le clic / tactile
+    const hitCyl = new THREE.Mesh(
+      new THREE.CylinderGeometry(rad * 1.25, rad * 1.25, targetH + 0.4, 12),
+      new THREE.MeshBasicMaterial({ visible: false })
+    );
+    hitCyl.position.y = (targetH + 0.4) / 2;
+    hitCyl.userData = { unitId: u.id };
+    g.add(hitCyl);
+
+    unitsGroup.add(g);
+    unitMeshes.set(u.id, { group: g, selRing, owRing, badge, targetPos: g.position.clone(), rad, targetH });
+  }
+}
+
+function refresh3DUnitsAndOverlays() {
+  for (const u of G.units) {
+    const rec = unitMeshes.get(u.id);
+    if (!rec) continue;
+    rec.group.visible = u.alive;
+    if (!u.alive) continue;
+    rec.targetPos.copy(boardTo3D(u.x, u.z, 0));
+    const isSel = u.id === G.selectedId;
+    const isReady = u.faction === currentFaction() && !u.acted;
+    rec.selRing.visible = isSel || isReady;
+    rec.selRing.material.color.setHex(isSel ? 0xffd47a : 0xffffff);
+    rec.selRing.material.opacity = isSel ? 0.95 : 0.42;
+    rec.owRing.visible = u.overwatch;
+
+    // Mise à jour badge PV / statuts
+    rec.group.remove(rec.badge);
+    const flags = (u.overwatch ? "⚡" : "") + (u.shaken ? "⚠️" : "") + (inCover(u) ? "🛡️" : "");
+    rec.badge = makeHPBadgeSprite(`${u.id} ${u.hp}/${u.w}${flags}`, FACTION_META[u.faction].text);
+    rec.badge.position.y = rec.targetH + 0.72;
+    rec.group.add(rec.badge);
+  }
+
+  // Couleur des objectifs
+  for (const ov of objectiveVisuals) {
+    const counts = G.factions.map(f => ({
+      f, oc: G.units.filter(u => u.alive && u.faction === f && dist(u, ov.obj) <= 3.0).reduce((s, u) => s + unitOC(u), 0)
+    })).sort((a, b) => b.oc - a.oc);
+    const owner = counts[0].oc > 0 && (counts.length === 1 || counts[0].oc > counts[1].oc) ? counts[0].f : null;
+    const hex = owner ? FACTION_META[owner].hex : 0xe0ae53;
+    ov.ring.material.color.setHex(hex);
+    ov.disc.material.color.setHex(hex);
+  }
+
+  // Halos 3D d'action (Mouvement / Tir + LoS / Assaut)
+  overlayGroup.clear();
+  const sel = activeUnit();
+  if (sel) {
+    const sp = boardTo3D(sel.x, sel.z, 0.08);
+    if (G.action === "move" && !sel.moved && sel.apLeft > 0) {
+      const mRing = new THREE.Mesh(
+        new THREE.RingGeometry(sel.m - 0.14, sel.m, 64),
+        new THREE.MeshBasicMaterial({ color: 0x4dd48d, side: THREE.DoubleSide, transparent: true, opacity: 0.85 })
+      );
+      mRing.rotation.x = -Math.PI / 2; mRing.position.copy(sp);
+      overlayGroup.add(mRing);
+      const mFill = new THREE.Mesh(
+        new THREE.CircleGeometry(sel.m, 64),
+        new THREE.MeshBasicMaterial({ color: 0x4dd48d, side: THREE.DoubleSide, transparent: true, opacity: 0.12 })
+      );
+      mFill.rotation.x = -Math.PI / 2; mFill.position.copy(sp);
+      overlayGroup.add(mFill);
+    }
+    if (G.action === "shoot" && !sel.fought && sel.apLeft > 0) {
+      const rRing = new THREE.Mesh(
+        new THREE.RingGeometry(sel.rng - 0.12, sel.rng, 72),
+        new THREE.MeshBasicMaterial({ color: 0xe0ae53, side: THREE.DoubleSide, transparent: true, opacity: 0.5 })
+      );
+      rRing.rotation.x = -Math.PI / 2; rRing.position.copy(sp);
+      overlayGroup.add(rRing);
+      for (const e of enemiesOf(sel.faction)) {
+        if (dist(sel, e) <= sel.rng && hasLoS(sel, e)) {
+          const pts = [boardTo3D(sel.x, sel.z, 1.35), boardTo3D(e.x, e.z, 1.35)];
+          const line = new THREE.Line(
+            new THREE.BufferGeometry().setFromPoints(pts),
+            new THREE.LineBasicMaterial({ color: e.id === hoverUnitId ? 0x59d8ff : 0x4dd48d })
+          );
+          overlayGroup.add(line);
+        }
+      }
+    }
+    if (G.action === "melee" && !sel.fought && sel.apLeft > 0) {
+      const aRing = new THREE.Mesh(
+        new THREE.RingGeometry(2.35, 2.5, 48),
+        new THREE.MeshBasicMaterial({ color: 0xeb5850, side: THREE.DoubleSide, transparent: true, opacity: 0.85 })
+      );
+      aRing.rotation.x = -Math.PI / 2; aRing.position.copy(sp);
+      overlayGroup.add(aRing);
+    }
+  }
+}
+
+const activeBeams = [];
+function spawn3DBeam(att, def, colorHex, labelText) {
+  const p1 = boardTo3D(att.x, att.z, 1.45);
+  const p2 = boardTo3D(def.x, def.z, 1.25);
+  const distV = p1.distanceTo(p2);
+  const cyl = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.08, 0.08, distV, 8),
+    new THREE.MeshBasicMaterial({ color: colorHex, transparent: true, opacity: 0.95 })
+  );
+  cyl.position.copy(p1).lerp(p2, 0.5);
+  cyl.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), p2.clone().sub(p1).normalize());
+  fxGroup.add(cyl);
+
+  const flash = new THREE.Mesh(
+    new THREE.SphereGeometry(0.42, 12, 12),
+    new THREE.MeshBasicMaterial({ color: colorHex, transparent: true, opacity: 0.9 })
+  );
+  flash.position.copy(p2);
+  fxGroup.add(flash);
+
+  const sp = makeHPBadgeSprite(labelText, "#" + colorHex.toString(16).padStart(6, "0"));
+  sp.position.copy(p2).add(new THREE.Vector3(0, 1.4, 0));
+  fxGroup.add(sp);
+  activeBeams.push({ cyl, flash, sp, t0: performance.now() });
+}
+
+// =========================================================================
+// 2. LOGIQUE DE JEU (2–4J · Co-op 2v2 · Overwatch 6+ · Moral · RL+MCTS)
+// =========================================================================
+let G = null;
+let hoverUnitId = null;
+
+function teamKey(f) { const t = G.teams[f]; return t === 1 ? "Équipe 1" : t === 2 ? "Équipe 2" : f; }
+function areAllies(f1, f2) { return f1 === f2 || (G.teams[f1] > 0 && G.teams[f1] === G.teams[f2]); }
+function hasSharedTeams() {
+  const seen = new Set();
+  for (const f of G.factions) { const t = G.teams[f]; if (t > 0 && seen.has(t)) return true; seen.add(t); }
+  return false;
+}
+function teamGroups() {
+  const map = new Map();
+  for (const f of G.factions) { const k = teamKey(f); if (!map.has(k)) map.set(k, []); map.get(k).push(f); }
+  return Array.from(map.entries());
+}
+function unitOC(u) { return u.shaken ? 0.5 : 1.0; }
+function enemiesOf(faction) { return G.units.filter(u => u.alive && !areAllies(u.faction, faction)); }
+function currentFaction() { return G.factions[G.turnIdx]; }
+function addLog(faction, msg) { G.logs.unshift({ faction, msg }); if (G.logs.length > 60) G.logs.pop(); }
+function toast(msg) { document.getElementById("toast").textContent = msg; }
+function dist(a, b) { return Math.hypot(a.x - b.x, a.z - b.z); }
+function rollD6() { return 1 + Math.floor(Math.random() * 6); }
+
+function segIntersectsRect(ax, az, bx, bz, t, pad = 0) {
+  const cr = Math.cos(-t.rot), sr = Math.sin(-t.rot);
+  const toL = (x, z) => { const dx = x - t.x, dz = z - t.z; return [dx * cr - dz * sr, dx * sr + dz * cr]; };
+  const [x0, y0] = toL(ax, az), [x1, y1] = toL(bx, bz);
+  const hx = t.w / 2 + pad, hy = t.d / 2 + pad;
+  let t0 = 0, t1 = 1;
+  const dx = x1 - x0, dy = y1 - y0;
+  for (const [p, q] of [[-dx, x0 + hx], [dx, hx - x0], [-dy, y0 + hy], [dy, hy - y0]]) {
+    if (Math.abs(p) < 1e-9) { if (q < 0) return false; }
+    else {
+      const r = q / p;
+      if (p < 0) { if (r > t1) return false; if (r > t0) t0 = r; }
+      else { if (r < t0) return false; if (r < t1) t1 = r; }
+    }
+  }
+  return t0 <= t1;
+}
+
+function hasLoS(u, v) { return !TERRAIN.some(t => t.h >= 3.0 && segIntersectsRect(u.x, u.z, v.x, v.z, t, 0)); }
+function pointInTerrain(x, z, pad = 0.5) { return TERRAIN.some(t => segIntersectsRect(x, z, x, z, t, pad)); }
+function moveBlocked(u, tx, tz) { return TERRAIN.some(t => t.h >= 3.0 && segIntersectsRect(u.x, u.z, tx, tz, t, 0.35)); }
+function inCover(u) { return u.guard || TERRAIN.some(t => segIntersectsRect(u.x, u.z, u.x, u.z, t, 2.0)); }
+function woundTarget(s, t) { return s >= 2 * t ? 2 : s > t ? 3 : s === t ? 4 : 2 * s <= t ? 6 : 5; }
+function activeUnit() { return G ? G.units.find(u => u.id === G.selectedId && u.alive) : null; }
+function probAtLeast(target) { return target <= 1 ? 1 : target > 6 ? 0 : (7 - target) / 6; }
+
+function mathhammerPreview(att, def, isMelee, isOverwatch = false) {
+  const numA = att.a + (isMelee ? 1 : 0);
+  const hitT = isOverwatch ? 6 : att.bs;
+  const wT = woundTarget(att.s, def.t);
+  const coverBonus = (!isMelee && inCover(def)) ? 1 : 0;
+  const modSave = Math.max(2, def.sv - (att.ap < 0 ? att.ap : 0) - coverBonus);
+  const bestSave = def.inv ? Math.min(modSave, def.inv) : modSave;
+  const expectedDmg = numA * probAtLeast(Math.max(2, hitT)) * probAtLeast(Math.max(2, wT)) * (1 - probAtLeast(bestSave)) * att.d * (def.fnp ? (1 - probAtLeast(def.fnp)) : 1);
+  return { numA, hitT, wT, coverBonus, bestSave, expectedDmg };
+}
+
+function testMoralBattleshock(u) {
+  if (!u.alive || u.hp !== 1 || u.shaken) return;
+  const d1 = rollD6(), d2 = rollD6(), sum = d1 + d2;
+  if (sum < 7) {
+    u.shaken = true; u.overwatch = false;
+    addLog(u.faction, `⚡ Moral ${u.name} : [${d1}+${d2}=${sum} < 7] → ÉBRANLÉ (OC 0,5).`);
+  } else {
+    addLog(u.faction, `🛡️ Moral ${u.name} : [${d1}+${d2}=${sum} ≥ 7] → Tient bon !`);
+  }
+}
+
+function resolveAttack(att, def, isMelee, isOverwatch = false) {
+  const prev = mathhammerPreview(att, def, isMelee, isOverwatch);
+  const hitRolls = [], woundRolls = [], saveRolls = [];
+  let hits = 0, wounds = 0, unsaved = 0, totalDmg = 0;
+
+  for (let i = 0; i < prev.numA; i++) { const r = rollD6(); hitRolls.push(r); if (r >= prev.hitT && r >= 2) hits++; }
+  for (let i = 0; i < hits; i++) { const r = rollD6(); woundRolls.push(r); if (r >= prev.wT && r >= 2) wounds++; }
+  for (let i = 0; i < wounds; i++) {
+    if (prev.bestSave > 6) { unsaved++; saveRolls.push("—"); }
+    else { const r = rollD6(); saveRolls.push(r); if (r < prev.bestSave) unsaved++; }
+  }
+  for (let i = 0; i < unsaved; i++) {
+    for (let k = 0; k < att.d; k++) { if (!def.fnp || rollD6() < def.fnp) totalDmg++; }
+  }
+
+  // Oriente l'attaquant 3D vers sa cible
+  const attMesh = unitMeshes.get(att.id);
+  if (attMesh) attMesh.group.lookAt(boardTo3D(def.x, def.z, 0));
+
+  const prevHp = def.hp;
+  def.hp = Math.max(0, def.hp - totalDmg);
+  let killed = false;
+  if (def.hp === 0) {
+    def.alive = false; def.overwatch = false; killed = true;
+    G.kills[att.faction]++;
+    if (G.kills[att.faction] % 2 === 0) G.vp[att.faction] += 1;
+  }
+
+  const beamHex = isOverwatch ? 0x59d8ff : isMelee ? 0xffd066 : FACTION_META[att.faction].hex;
+  spawn3DBeam(att, def, beamHex, isOverwatch ? `OW -${totalDmg}` : `-${totalDmg} PV`);
+
+  const tag = isOverwatch ? "⚡ OVERWATCH 6+" : isMelee ? "⚔️" : "🎯";
+  const wTxt = woundRolls.length ? ` · B[${woundRolls.join(",")}]` : "";
+  const sTxt = saveRolls.length ? ` · S[${saveRolls.join(",")}]` : "";
+  addLog(att.faction, `${tag} ${att.name} → ${def.name} : T[${hitRolls.join(",")}]${wTxt}${sTxt}${prev.coverBonus ? " (couv.)" : ""} → -${totalDmg} PV${killed ? " 💀" : ""}`);
+  toast(`${isOverwatch ? "OVERWATCH " : ""}${att.name} → ${def.name} : -${totalDmg} PV${killed ? " (ÉLIMINÉ !)" : ""}`);
+
+  if (!killed && totalDmg > 0 && prevHp > 1 && def.hp === 1) testMoralBattleshock(def);
+  return { dmg: totalDmg, killed };
+}
+
+function triggerOverwatchOnMove(mover) {
+  const watchers = G.units.filter(w =>
+    w.alive && w.overwatch && !w.shaken && !areAllies(w.faction, mover.faction) &&
+    dist(w, mover) <= w.rng && hasLoS(w, mover)
+  );
+  for (const w of watchers) {
+    if (!mover.alive) break;
+    w.overwatch = false;
+    resolveAttack(w, mover, false, true);
+  }
+}
+
+function finishUnitActivation() {
+  const u = activeUnit();
+  if (u) { u.acted = true; u.apLeft = 0; }
+  G.selectedId = null; G.action = null;
+  advanceTurn();
+}
+
+function scoreRound() {
+  const useTeams = hasSharedTeams(), groups = teamGroups(), gains = {};
+  G.factions.forEach(f => { gains[f] = 0; });
+  for (const obj of BOARD.objectives) {
+    if (useTeams) {
+      const sc = groups.map(([k, facs]) => ({
+        k, facs, oc: G.units.filter(u => u.alive && facs.includes(u.faction) && dist(u, obj) <= 3.0).reduce((s, u) => s + unitOC(u), 0)
+      })).sort((a, b) => b.oc - a.oc);
+      if (sc[0].oc > 0 && (sc.length === 1 || sc[0].oc > sc[1].oc)) {
+        const lead = sc[0].facs.slice().sort((a, b) =>
+          G.units.filter(u => u.alive && u.faction === b && dist(u, obj) <= 3.0).reduce((s, u) => s + unitOC(u), 0) -
+          G.units.filter(u => u.alive && u.faction === a && dist(u, obj) <= 3.0).reduce((s, u) => s + unitOC(u), 0)
+        )[0];
+        gains[lead]++;
+      }
+    } else {
+      const sc = G.factions.map(f => ({
+        f, oc: G.units.filter(u => u.alive && u.faction === f && dist(u, obj) <= 3.0).reduce((s, u) => s + unitOC(u), 0)
+      })).sort((a, b) => b.oc - a.oc);
+      if (sc[0].oc > 0 && (sc.length === 1 || sc[0].oc > sc[1].oc)) gains[sc[0].f]++;
+    }
+  }
+  G.factions.forEach(f => { G.vp[f] += gains[f]; });
+  addLog("sys", `Fin Tour ${G.round} — Objectifs : ` + G.factions.map(f => `${f} +${gains[f]} (${G.vp[f]})`).join(" · "));
+}
+
+function checkGameOver() {
+  const aliveTeams = new Set(G.units.filter(u => u.alive).map(u => teamKey(u.faction)));
+  if (aliveTeams.size <= 1 || G.round > G.maxRounds) {
+    G.over = true;
+    const useTeams = hasSharedTeams();
+    if (useTeams) {
+      const ranking = teamGroups().map(([k, facs]) => ({
+        k, facs, vp: facs.reduce((s, f) => s + G.vp[f], 0), kills: facs.reduce((s, f) => s + G.kills[f], 0)
+      })).sort((a, b) => (b.vp - a.vp) || (b.kills - a.kills));
+      document.getElementById("win-title").textContent = `Victoire : ${aliveTeams.size === 1 ? Array.from(aliveTeams)[0] : ranking[0].k} !`;
+      document.getElementById("win-desc").innerHTML = ranking.map((r, i) =>
+        `<div style="margin:5px 0;"><strong>#${i + 1} ${r.k} (${r.facs.join(" + ")})</strong> : ${r.vp} PV · ${r.kills} éliminations</div>`
+      ).join("");
+    } else {
+      const ranking = G.factions.slice().sort((a, b) => (G.vp[b] - G.vp[a]) || (G.kills[b] - G.kills[a]));
+      const winner = aliveTeams.size === 1 ? Array.from(aliveTeams)[0] : ranking[0];
+      document.getElementById("win-title").textContent = `Victoire : ${winner} !`;
+      document.getElementById("win-desc").innerHTML = ranking.map((f, i) =>
+        `<div style="margin:4px 0;"><strong style="color:${FACTION_META[f].text}">#${i + 1} ${f}</strong> : ${G.vp[f]} PV · ${G.kills[f]} éliminations</div>`
+      ).join("");
+    }
+    document.getElementById("win-modal").classList.add("open");
+    return true;
+  }
+  return false;
+}
+
+function advanceTurn() {
+  if (checkGameOver()) { renderAll(); return; }
+  let found = false;
+  for (let step = 1; step <= G.factions.length; step++) {
+    const idx = (G.turnIdx + step) % G.factions.length;
+    if (G.units.some(u => u.alive && !u.acted && u.faction === G.factions[idx])) { G.turnIdx = idx; found = true; break; }
+  }
+  if (!found) {
+    scoreRound(); G.round++;
+    if (checkGameOver()) { renderAll(); return; }
+    for (const u of G.units) {
+      if (!u.alive) continue;
+      u.acted = false; u.apLeft = 2; u.moved = false; u.fought = false; u.guard = false; u.overwatch = false; u.shaken = false;
+    }
+    G.turnIdx = Math.max(0, G.factions.findIndex(f => G.units.some(u => u.alive && u.faction === f)));
+    addLog("sys", `Début du Tour ${G.round}/${G.maxRounds} — Moral & Overwatch réinitialisés.`);
+  }
+  toast(`Tour ${G.round} — Camp ${currentFaction()}${G.isAI[currentFaction()] ? " (IA)" : ""} : à jouer.`);
+  renderAll();
+  maybeTriggerAI();
+}
+
+// Moteur IA Bomber-Prout RL + MCTS (identique à play2d.html & tools/rl_agent.py)
+function bestObjectiveFor(u, fac) {
+  let best = BOARD.objectives[0], bestScore = Infinity;
+  for (const o of BOARD.objectives) {
+    const allies = G.units.filter(x => x.alive && areAllies(x.faction, fac) && dist(x, o) <= 3.0).reduce((s, x) => s + unitOC(x), 0);
+    const foes = G.units.filter(x => x.alive && !areAllies(x.faction, fac) && dist(x, o) <= 3.0).reduce((s, x) => s + unitOC(x), 0);
+    const sc = dist(u, o) / (allies <= foes ? 1.0 : 0.35);
+    if (sc < bestScore) { bestScore = sc; best = o; }
+  }
+  return best;
+}
+
+function bestShootTarget(u, enemies) {
+  const shootable = enemies.filter(e => dist(u, e) <= u.rng && hasLoS(u, e));
+  if (!shootable.length) return null;
+  return shootable.slice().sort((a, b) => {
+    const score = e => {
+      const ed = mathhammerPreview(u, e, false).expectedDmg;
+      return ed + (ed >= e.hp ? 2.0 : ed / Math.max(1, e.hp)) + (Math.min(...BOARD.objectives.map(o => dist(e, o))) <= 3.5 ? 0.8 : 0);
+    };
+    return score(b) - score(a);
+  })[0];
+}
+
+function aiMoveToward(u, gx, gz) {
+  const dx = gx - u.x, dz = gz - u.z, d = Math.hypot(dx, dz) || 1;
+  const step = Math.min(u.m, Math.max(0, d - 1.3));
+  if (step < 0.25) return false;
+  const baseAng = Math.atan2(dz, dx);
+  for (const deg of [0, 32, -32, 65, -65, 95, -95]) {
+    const ang = baseAng + (deg * Math.PI) / 180;
+    const nx = Math.max(0.9, Math.min(BOARD.w - 0.9, u.x + Math.cos(ang) * step));
+    const nz = Math.max(0.9, Math.min(BOARD.h - 0.9, u.z + Math.sin(ang) * step));
+    if (!pointInTerrain(nx, nz, 0.45) && !moveBlocked(u, nx, nz)) {
+      const m = unitMeshes.get(u.id);
+      if (m) m.group.lookAt(boardTo3D(nx, nz, 0));
+      u.x = nx; u.z = nz; u.moved = true; u.apLeft--;
+      addLog(u.faction, `🏃 ${u.name} avance vers (${u.x.toFixed(1)}", ${u.z.toFixed(1)}").`);
+      triggerOverwatchOnMove(u);
+      return true;
+    }
+  }
+  return false;
+}
+
+function softmaxMasked(scores, mask) {
+  const maxV = Math.max(...scores.filter((_, i) => mask[i]));
+  const exps = scores.map((v, i) => mask[i] ? Math.exp(Math.max(-25, v - maxV)) : 0);
+  const sum = exps.reduce((a, b) => a + b, 0) || 1;
+  return exps.map(v => v / sum);
+}
+
+function chooseAIAction(u, fac, enemies) {
+  const brain = document.getElementById("brain-sel").value;
+  const canShoot = enemies.some(e => dist(u, e) <= u.rng && hasLoS(u, e));
+  const canMelee = enemies.some(e => dist(u, e) <= 2.5);
+  const mask = [1, 1, canShoot ? 1 : 0, canMelee ? 1 : 0, 1];
+  const dObjN = Math.min(...BOARD.objectives.map(o => dist(u, o))) / 30;
+  const dEnN = enemies.length ? Math.min(...enemies.map(e => dist(u, e))) / 30 : 1;
+  const shootable = enemies.filter(e => dist(u, e) <= u.rng && hasLoS(u, e));
+  const bestDmg = shootable.length ? Math.max(...shootable.map(e => mathhammerPreview(u, e, false).expectedDmg)) / 5 : 0;
+  const myTeamVP = G.factions.filter(f => areAllies(f, fac)).reduce((s, f) => s + G.vp[f], 0);
+  const otherMaxVP = Math.max(0, ...G.factions.filter(f => !areAllies(f, fac)).map(f => G.vp[f]));
+  const feats = [1, u.hp / Math.max(1, u.w), inCover(u) ? 1 : 0, Math.min(1, dObjN), Math.min(1, dEnN), shootable.length ? 1 : 0, Math.min(1, bestDmg), canMelee ? 1 : 0, myTeamVP < otherMaxVP ? 1 : 0, G.round / G.maxRounds];
+
+  const rlProbs = softmaxMasked(RL_POLICY.weights.map((row, a) => mask[a] ? row.reduce((s, w, i) => s + w * feats[i], 0) : -1e9), mask);
+  const obj = bestObjectiveFor(u, fac), dObj = dist(u, obj);
+  const mScores = [-1e9, -1e9, -1e9, -1e9, -1e9];
+  mScores[0] = dObj > 3.0 ? (dObj <= u.m + 3.0 ? 2.8 : 2.0) : 0.4;
+  mScores[1] = (enemies.length ? Math.min(...enemies.map(e => dist(u, e))) : 30) > u.rng ? 1.7 : 0.9;
+  if (canShoot) {
+    const tgt = bestShootTarget(u, enemies), ed = tgt ? mathhammerPreview(u, tgt, false).expectedDmg : 0;
+    mScores[2] = 1.4 + ed + (tgt && ed >= tgt.hp ? 2.0 : 0) + (dObj <= u.m + 3.0 ? 0.8 : 0.2);
+  }
+  if (canMelee) {
+    const bestM = Math.max(...enemies.filter(e => dist(u, e) <= 2.5).map(e => { const ed = mathhammerPreview(u, e, true).expectedDmg; return ed + (ed >= e.hp ? 2.2 : 0); }));
+    mScores[3] = 1.6 + bestM;
+  }
+  mScores[4] = (dObj <= 3.0 && u.hp <= 1) ? 1.35 : 0.2;
+  const mProbs = softmaxMasked(mScores, mask);
+
+  let chosen = 4, rlFavored = true;
+  if (brain === "heuristic") { chosen = canMelee ? 3 : canShoot ? 2 : (dObj > 3.0 ? 0 : 1); rlFavored = false; }
+  else if (brain === "mcts") { chosen = mProbs.indexOf(Math.max(...mProbs)); rlFavored = false; }
+  else if (brain === "rl_only") { chosen = rlProbs.indexOf(Math.max(...rlProbs)); rlFavored = true; }
+  else {
+    const wRL = G.aiState.weights.rl, wM = G.aiState.weights.mcts;
+    const comb = mask.map((ok, a) => ok ? (wRL * rlProbs[a] + wM * mProbs[a]) : -1);
+    chosen = comb.indexOf(Math.max(...comb));
+    rlFavored = rlProbs[chosen] >= mProbs[chosen];
+  }
+  return { chosen, rlFavored, actionName: RL_POLICY.actions[chosen], rlP: rlProbs[chosen], mP: mProbs[chosen] };
+}
+
+function updateAdaptiveAI(reward, rlFavored) {
+  const st = G.aiState, buf = rlFavored ? st.recentRL : st.recentMCTS;
+  buf.push(reward); if (buf.length > 20) buf.shift();
+  if (st.recentRL.length >= 2 && st.recentMCTS.length >= 2) {
+    const rAvg = Math.max(0.05, st.recentRL.reduce((a, b) => a + b, 0) / st.recentRL.length + 0.5);
+    const mAvg = Math.max(0.05, st.recentMCTS.reduce((a, b) => a + b, 0) / st.recentMCTS.length + 0.5);
+    st.weights.rl = Math.round(Math.max(0.2, Math.min(0.8, rAvg / (rAvg + mAvg))) * 1000) / 1000;
+    st.weights.mcts = Math.round((1 - st.weights.rl) * 1000) / 1000;
+  }
+}
+
+function maybeTriggerAI() { if (!G.over && G.isAI[currentFaction()]) setTimeout(runAITurn, BROWSER_PROFILE.aiDelayMs); }
+
+function runAITurn() {
+  const fac = currentFaction();
+  if (G.over || !G.isAI[fac]) return;
+  const ready = G.units.filter(u => u.alive && !u.acted && u.faction === fac);
+  const enemies = enemiesOf(fac);
+  if (!ready.length || !enemies.length) { advanceTurn(); return; }
+  ready.sort((a, b) => Math.min(...enemies.map(e => dist(a, e))) - Math.min(...enemies.map(e => dist(b, e))));
+  const u = ready[0]; G.selectedId = u.id;
+  const dec = chooseAIAction(u, fac, enemies);
+  let reward = 0;
+
+  if (dec.chosen === 0) {
+    const obj = bestObjectiveFor(u, fac), before = dist(u, obj);
+    aiMoveToward(u, obj.x, obj.z);
+    if (u.alive) {
+      reward += Math.max(0, before - dist(u, obj)) * 0.1 + (dist(u, obj) <= 3.0 ? 0.8 : 0);
+      const tgt = bestShootTarget(u, enemiesOf(fac));
+      if (tgt && u.apLeft > 0) { const res = resolveAttack(u, tgt, false); u.fought = true; u.apLeft--; reward += 0.4 * res.dmg + (res.killed ? 1.2 : 0); }
+      else if (u.apLeft > 0) { u.guard = true; if (!u.shaken) u.overwatch = true; u.apLeft = 0; addLog(fac, `🛡️ ${u.name} arme l'Overwatch 6+.`); }
+    }
+  } else if (dec.chosen === 1) {
+    const tgt = enemies.slice().sort((a, b) => dist(u, a) - dist(u, b))[0];
+    aiMoveToward(u, tgt.x, tgt.z);
+    if (u.alive && u.apLeft > 0) {
+      const aliveEn = enemiesOf(fac), m2 = aliveEn.find(e => dist(u, e) <= 2.5), st = bestShootTarget(u, aliveEn);
+      if (m2) { const res = resolveAttack(u, m2, true); u.fought = true; u.apLeft--; reward += 0.45 * res.dmg + (res.killed ? 1.5 : 0); }
+      else if (st) { const res = resolveAttack(u, st, false); u.fought = true; u.apLeft--; reward += 0.4 * res.dmg + (res.killed ? 1.2 : 0); }
+    }
+  } else if (dec.chosen === 2) {
+    const tgt = bestShootTarget(u, enemies);
+    if (tgt) { const res = resolveAttack(u, tgt, false); u.fought = true; u.apLeft--; reward += 0.45 * res.dmg + (res.killed ? 1.5 : 0); }
+    if (u.alive && u.apLeft > 0) {
+      const obj = bestObjectiveFor(u, fac);
+      if (dist(u, obj) > 2.8) aiMoveToward(u, obj.x, obj.z);
+      else { u.guard = true; if (!u.shaken) u.overwatch = true; u.apLeft = 0; }
+    }
+  } else if (dec.chosen === 3) {
+    const mEn = enemies.filter(e => dist(u, e) <= 2.5).sort((a, b) => a.hp - b.hp);
+    if (mEn.length) {
+      const res = resolveAttack(u, mEn[0], true); u.fought = true; u.apLeft--; reward += 0.5 * res.dmg + (res.killed ? 1.7 : 0);
+      if (res.killed && u.alive && u.apLeft > 0) aiMoveToward(u, bestObjectiveFor(u, fac).x, bestObjectiveFor(u, fac).z);
+    }
+  } else {
+    u.guard = true; if (!u.shaken) u.overwatch = true; u.apLeft = 0;
+    addLog(fac, `🛡️ ${u.name} se retranche (Couvert + Overwatch 6+).`); reward += 0.25;
+  }
+
+  G.aiState.decisions++;
+  G.aiState.lastDecision = `${u.name} → ${dec.actionName} (RL ${(dec.rlP * 100).toFixed(0)}% · MCTS ${(dec.mP * 100).toFixed(0)}%)`;
+  if (document.getElementById("brain-sel").value === "hybrid_adaptive") updateAdaptiveAI(reward, dec.rlFavored);
+  finishUnitActivation();
+}
+
+// =========================================================================
+// 3. INTERACTIONS 3D (RAYCASTING, CAMÉRAS, HUD & WEBXR QUEST 3S)
+// =========================================================================
+const raycaster = new THREE.Raycaster();
+const pointerNDC = new THREE.Vector2();
+let downPt = { x: 0, y: 0 };
+
+function updateNDC(e) {
+  const rect = renderer.domElement.getBoundingClientRect();
+  pointerNDC.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+  pointerNDC.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+}
+
+function raycastUnit() {
+  raycaster.setFromCamera(pointerNDC, camera);
+  const hits = raycaster.intersectObjects(unitsGroup.children, true);
+  for (const h of hits) {
+    let o = h.object;
+    while (o) {
+      if (o.userData && o.userData.unitId) return o.userData.unitId;
+      o = o.parent;
+    }
+  }
+  return null;
+}
+
+function updateHoverPreview() {
+  const tip = document.getElementById("hover-tip");
+  const sel = activeUnit();
+  const target = hoverUnitId ? G.units.find(u => u.id === hoverUnitId && u.alive) : null;
+  if (!sel || !target || areAllies(sel.faction, target.faction)) { tip.style.display = "none"; return; }
+  const d = dist(sel, target), los = hasLoS(sel, target), isM = G.action === "melee" || d <= 2.5;
+  const prev = mathhammerPreview(sel, target, isM);
+  const status = isM ? (d <= 2.5 ? "⚔️ Assaut légal" : `Hors assaut (${d.toFixed(1)}")`)
+    : (d > sel.rng ? `Hors portée (${d.toFixed(1)}")` : !los ? "LoS bloquée" : "🎯 Tir légal");
+  tip.textContent = `${sel.name} → ${target.name} (${d.toFixed(1)}") · ${status} · Blesser ${prev.wT}+ · Svg ${prev.bestSave > 6 ? "—" : prev.bestSave + "+"}${prev.coverBonus ? " (Couv.)" : ""} · E[dégâts] = ${prev.expectedDmg.toFixed(2)} PV`;
+  tip.style.display = "block";
+}
+
+function selectUnitById(id) {
+  const fac = currentFaction();
+  if (G.over || G.isAI[fac]) return;
+  const u = G.units.find(x => x.id === id && x.alive);
+  if (!u) return;
+  const sel = activeUnit();
+  if (sel && !areAllies(u.faction, sel.faction) && (G.action === "shoot" || G.action === "melee")) { tryAttack(sel, u); return; }
+  if (u.faction === fac && !u.acted) {
+    G.selectedId = u.id;
+    G.action = !u.moved ? "move" : !u.fought ? "shoot" : null;
+    toast(`${u.name} (${u.apLeft} PA) — cliquez sur le tapis 3D pour bouger ou une cible.`);
+    renderAll();
+  } else if (!areAllies(u.faction, fac) && sel && !sel.fought && sel.apLeft > 0) {
+    G.action = dist(sel, u) <= 2.5 ? "melee" : "shoot";
+    tryAttack(sel, u);
+  }
+}
+
+function tryAttack(att, def) {
+  if (areAllies(att.faction, def.faction)) { toast("Impossible d'attaquer un allié !"); return; }
+  const d = dist(att, def);
+  if (G.action === "melee") {
+    if (d > 2.5) { toast(`Trop loin pour l'assaut (${d.toFixed(1)}" > 2,5").`); return; }
+    resolveAttack(att, def, true);
+  } else {
+    if (d > att.rng) { toast(`Hors de portée (${d.toFixed(1)}" > ${att.rng}").`); return; }
+    if (!hasLoS(att, def)) { toast("Ligne de vue bloquée par une ruine haute !"); return; }
+    resolveAttack(att, def, false);
+  }
+  att.fought = true; att.apLeft--; G.action = null;
+  if (att.apLeft <= 0) finishUnitActivation(); else renderAll();
+}
+
+renderer.domElement.addEventListener("pointermove", e => {
+  if (!G) return;
+  updateNDC(e);
+  const uid = raycastUnit();
+  if (uid !== hoverUnitId) { hoverUnitId = uid; updateHoverPreview(); refresh3DUnitsAndOverlays(); }
+});
+
+renderer.domElement.addEventListener("pointerdown", e => { downPt = { x: e.clientX, y: e.clientY }; });
+renderer.domElement.addEventListener("pointerup", e => {
+  if (!G || Math.hypot(e.clientX - downPt.x, e.clientY - downPt.y) > 7) return;
+  const fac = currentFaction();
+  if (G.over || G.isAI[fac]) return;
+  updateNDC(e);
+  const uid = raycastUnit();
+  if (uid) { selectUnitById(uid); return; }
+
+  const sel = activeUnit();
+  if (sel && G.action === "move" && !sel.moved && sel.apLeft > 0) {
+    raycaster.setFromCamera(pointerNDC, camera);
+    const hits = raycaster.intersectObject(groundMesh, false);
+    if (!hits.length) return;
+    const bp = worldToBoard(hits[0].point);
+    const tx = Math.max(0.8, Math.min(BOARD.w - 0.8, bp.x));
+    const tz = Math.max(0.8, Math.min(BOARD.h - 0.8, bp.z));
+    const d = Math.hypot(tx - sel.x, tz - sel.z);
+    if (d > sel.m + 0.05) { toast(`Trop loin (${d.toFixed(1)}" > M ${sel.m}").`); return; }
+    if (pointInTerrain(tx, tz, 0.45) || moveBlocked(sel, tx, tz)) { toast("Chemin bloqué par un décor 3D."); return; }
+    const m = unitMeshes.get(sel.id);
+    if (m) m.group.lookAt(boardTo3D(tx, tz, 0));
+    sel.x = tx; sel.z = tz; sel.moved = true; sel.apLeft--;
+    addLog(sel.faction, `🏃 ${sel.name} avance de ${d.toFixed(1)}" → (${tx.toFixed(1)}", ${tz.toFixed(1)}").`);
+    triggerOverwatchOnMove(sel);
+    if (!sel.alive) { finishUnitActivation(); return; }
+    G.action = sel.apLeft > 0 ? "shoot" : null;
+    if (sel.apLeft <= 0) finishUnitActivation();
+    else { toast(`${sel.name} déplacé (${sel.apLeft} PA restant).`); renderAll(); }
+  }
+});
+
+function renderAll() {
+  const fac = currentFaction(), useTeams = hasSharedTeams();
+  document.getElementById("score-pill").innerHTML = useTeams
+    ? `<span>T${Math.min(G.round, G.maxRounds)}/${G.maxRounds}</span>` + teamGroups().map(([k, facs]) => `<span style="color:${FACTION_META[facs[0]].text}">${k} ${facs.reduce((s, f) => s + G.vp[f], 0)}</span>`).join("<span>vs</span>")
+    : `<span>T${Math.min(G.round, G.maxRounds)}/${G.maxRounds}</span>` + G.factions.map(f => `<span style="color:${FACTION_META[f].text}">${f.slice(0, 2)} ${G.vp[f]}</span>`).join("<span>·</span>");
+
+  const sel = activeUnit(), canPlay = !G.over && !G.isAI[fac];
+  document.getElementById("sel-brief").innerHTML = sel
+    ? `<strong style="color:${FACTION_META[sel.faction].text}">${sel.name}</strong> (${sel.hp}/${sel.w} PV · <strong>${sel.apLeft} PA</strong> · M${sel.m}" · ${sel.rng}"${inCover(sel) ? " · 🛡️" : ""}${sel.overwatch ? " · ⚡OW" : ""}${sel.shaken ? " · ⚠️Ébranlé" : ""})`
+    : `Camp actif : <strong style="color:${FACTION_META[fac].text}">${fac}${G.isAI[fac] ? " (IA)" : ""}</strong>`;
+
+  const setBtn = (id, en, act) => { const b = document.getElementById(id); b.disabled = !en; b.classList.toggle("active", !!act); };
+  setBtn("act-move",  canPlay && sel && !sel.moved && sel.apLeft > 0,  G.action === "move");
+  setBtn("act-shoot", canPlay && sel && !sel.fought && sel.apLeft > 0, G.action === "shoot");
+  setBtn("act-melee", canPlay && sel && !sel.fought && sel.apLeft > 0, G.action === "melee");
+  setBtn("act-guard", canPlay && sel && sel.apLeft > 0, false);
+  setBtn("act-done",  canPlay && sel, false);
+
+  document.getElementById("turn-info").innerHTML =
+    `Tour <strong>${Math.min(G.round, G.maxRounds)}/${G.maxRounds}</strong>${useTeams ? " · <strong>Co-op</strong>" : " · FFA"} · ` +
+    G.factions.map(f => `<span style="color:${FACTION_META[f].text}">${f} ${G.vp[f]} PV (${G.kills[f]}💀)</span>`).join(" · ");
+
+  const fc = document.getElementById("faction-ctrl");
+  fc.innerHTML = G.factions.map(f => {
+    const tLabel = G.teams[f] === 1 ? "Éq.1" : G.teams[f] === 2 ? "Éq.2" : "Libre";
+    return `<div class="fac-row">
+      <span style="display:flex;align-items:center;gap:5px;"><span class="dot" style="background:${FACTION_META[f].color}"></span><strong style="color:${FACTION_META[f].text}">${f}</strong></span>
+      <span style="display:flex;gap:4px;">
+        <button class="team-btn" data-team="${f}">${tLabel}</button>
+        <button class="fac-btn ${G.isAI[f] ? "ai" : "human"}" data-fac="${f}">${G.isAI[f] ? "🤖 IA" : "👤 Humain"}</button>
+      </span>
+    </div>`;
+  }).join("");
+  fc.querySelectorAll("[data-fac]").forEach(el => { el.onclick = () => { G.isAI[el.dataset.fac] = !G.isAI[el.dataset.fac]; renderAll(); maybeTriggerAI(); }; });
+  fc.querySelectorAll("[data-team]").forEach(el => { el.onclick = () => { const f = el.dataset.team; G.teams[f] = G.teams[f] === 0 ? 1 : G.teams[f] === 1 ? 2 : 0; renderAll(); }; });
+
+  const rlPct = Math.round(G.aiState.weights.rl * 100);
+  document.getElementById("ai-telemetry").innerHTML = `
+    <div style="color:#c9d4e8;">Profil : <strong>${BROWSER_PROFILE.label}</strong> · Décisions : <strong>${G.aiState.decisions}</strong></div>
+    <div class="ai-bar"><span>RL ${rlPct}%</span><div class="meter"><div class="meter-rl" style="width:${rlPct}%"></div><div class="meter-mcts" style="width:${100 - rlPct}%"></div></div><span>MCTS ${100 - rlPct}%</span></div>
+    <div style="margin-top:4px;color:var(--muted);font-size:10.5px;">Dernier choix : ${G.aiState.lastDecision}</div>
+  `;
+
+  const rg = document.getElementById("roster-grid");
+  rg.innerHTML = G.units.map(u => {
+    const cls = [!u.alive ? "dead" : "", u.acted ? "acted" : "", u.id === G.selectedId ? "sel" : ""].join(" ");
+    return `<div class="u-chip ${cls}" data-id="${u.id}">
+      <span style="display:flex;align-items:center;gap:4px;overflow:hidden;"><span class="dot" style="background:${u.color}"></span><span>${u.name}</span></span>
+      <span>${u.alive ? `${u.overwatch ? "⚡" : ""}${u.shaken ? "⚠️" : ""}${u.hp}/${u.w}` : "💀"}</span>
+    </div>`;
+  }).join("");
+  rg.querySelectorAll(".u-chip").forEach(el => { el.onclick = () => selectUnitById(el.dataset.id); });
+
+  document.getElementById("log-box").innerHTML = G.logs.map(l => {
+    const col = l.faction === "sys" ? "#e0ae53" : (FACTION_META[l.faction]?.color || "#555");
+    return `<div class="log-line" style="border-left-color:${col}">${l.msg}</div>`;
+  }).join("");
+
+  updateHoverPreview();
+  refresh3DUnitsAndOverlays();
+}
+
+function resetGame() {
+  const preset = SETUP_PRESETS[document.getElementById("preset-sel").value] || SETUP_PRESETS["2p_1h_1ai"];
+  const factions = preset.factions.slice(), isAI = {}, teams = {}, vp = {}, kills = {};
+  for (const f of factions) { isAI[f] = !!preset.ai[f]; teams[f] = preset.teams[f] ?? 0; vp[f] = 0; kills[f] = 0; }
+  const units = [];
+  for (const f of factions) {
+    for (const u of FACTION_ROSTERS[f]) {
+      units.push({ ...u, hp: u.w, alive: true, acted: false, apLeft: 2, moved: false, fought: false, guard: false, overwatch: false, shaken: false });
+    }
+  }
+  G = {
+    round: 1, maxRounds: 4, factions, isAI, teams, turnIdx: 0, vp, kills, units,
+    selectedId: null, action: null, over: false, logs: [],
+    aiState: { weights: { rl: RL_POLICY.initialAdaptive.rl, mcts: RL_POLICY.initialAdaptive.mcts }, recentRL: [], recentMCTS: [], decisions: 0, lastDecision: "En attente" }
+  };
+  hoverUnitId = null;
+  build3DUnits();
+  addLog("sys", `Bataille 3D lancée : ${preset.label} (Three.js MIT + Modèles Quaternius CC0).`);
+  toast(`Tour 1 — Camp ${currentFaction()}${G.isAI[currentFaction()] ? " (IA)" : ""} : cliquez un combattant 3D.`);
+  renderAll();
+  maybeTriggerAI();
+}
+
+// Caméras 3D rapides
+document.getElementById("cam-iso").onclick = () => { camera.position.set(0, 22, 23); controls.target.set(0, 0.4, 0); controls.update(); };
+document.getElementById("cam-top").onclick = () => { camera.position.set(0, 32, 0.01); controls.target.set(0, 0, 0); controls.update(); };
+document.getElementById("cam-pov").onclick = () => {
+  const u = activeUnit() || G.units.find(x => x.alive);
+  if (!u) return;
+  const p = boardTo3D(u.x, u.z, 2.6);
+  camera.position.set(p.x - 4.2, p.y + 1.8, p.z + 4.8);
+  controls.target.set(p.x, 1.1, p.z);
+  controls.update();
+};
+
+// Bouton WebXR Meta Quest 3S (MR Passthrough prioritaire, fallback VR)
+document.getElementById("btn-xr").onclick = async () => {
+  if (!navigator.xr) {
+    toast("WebXR absent sur ce navigateur — ouvrez cette URL sur le navigateur Meta Quest 3S (HTTPS).");
+    return;
+  }
+  const mode = (await navigator.xr.isSessionSupported("immersive-ar").catch(() => false))
+    ? "immersive-ar"
+    : (await navigator.xr.isSessionSupported("immersive-vr").catch(() => false)) ? "immersive-vr" : null;
+  if (!mode) { toast("Aucun casque WebXR connecté. En local PCVR, utilisez godot_xr/ (Godot 4.7.1 OpenXR)."); return; }
+  try {
+    const session = await navigator.xr.requestSession(mode, { optionalFeatures: ["local-floor", "bounded-floor", "hand-tracking"] });
+    // Échelle physique 1:1 (1 pouce = 0.0254 m) posée sur la table réelle à 76 cm de haut !
+    tableRoot.scale.setScalar(0.0254);
+    tableRoot.position.set(0, 0.76, -0.75);
+    session.addEventListener("end", () => { tableRoot.scale.setScalar(1); tableRoot.position.set(0, 0, 0); });
+    renderer.xr.setSession(session);
+    toast(`Session WebXR ${mode} active sur Meta Quest 3S !`);
+  } catch (err) { toast("Erreur WebXR : " + err.message); }
+};
+
+document.getElementById("act-move").onclick = () => { G.action = "move"; renderAll(); };
+document.getElementById("act-shoot").onclick = () => { G.action = "shoot"; renderAll(); };
+document.getElementById("act-melee").onclick = () => { G.action = "melee"; renderAll(); };
+document.getElementById("act-guard").onclick = () => {
+  const sel = activeUnit(); if (!sel) return;
+  sel.guard = true; if (!sel.shaken) sel.overwatch = true;
+  addLog(sel.faction, `🛡️ ${sel.name} prend Couvert (+1 svg)${sel.shaken ? " (ébranlé)." : " & arme l'Overwatch 6+ !"}`);
+  finishUnitActivation();
+};
+document.getElementById("act-done").onclick = () => finishUnitActivation();
+document.getElementById("btn-licenses").onclick = () => document.getElementById("lic-modal").classList.add("open");
+document.getElementById("btn-drawer").onclick = () => document.getElementById("side-drawer").classList.toggle("drawer-open");
+document.getElementById("btn-reset").onclick = () => resetGame();
+document.getElementById("preset-sel").onchange = () => resetGame();
+document.getElementById("brain-sel").onchange = () => renderAll();
+window.closeModal = id => document.getElementById(id).classList.remove("open");
+window.resetGame = resetGame;
+
+function resize3D() {
+  const w = stageWrap.clientWidth || 800, h = stageWrap.clientHeight || 600;
+  camera.aspect = w / h; camera.updateProjectionMatrix();
+  renderer.setSize(w, h);
+}
+window.addEventListener("resize", resize3D);
+resize3D();
+
+// Boucle 60 FPS : glissement fluide des figurines, rotation turbines, faisceaux tirs
+renderer.setAnimationLoop(() => {
+  const now = performance.now();
+  for (const rec of unitMeshes.values()) {
+    rec.group.position.lerp(rec.targetPos, 0.16);
+  }
+  for (let i = activeBeams.length - 1; i >= 0; i--) {
+    const b = activeBeams[i], age = now - b.t0;
+    if (age > 1100) {
+      fxGroup.remove(b.cyl, b.flash, b.sp);
+      activeBeams.splice(i, 1);
+    } else {
+      const a = 1 - age / 1100;
+      b.cyl.material.opacity = a;
+      b.flash.scale.setScalar(1 + (1 - a) * 1.4);
+      b.flash.material.opacity = a;
+      b.sp.position.y += 0.012;
+    }
+  }
+  if (!renderer.xr.isPresenting) controls.update();
+  renderer.render(scene, camera);
+});
+
+// Boot asynchrone : charge les 7 GLB Quaternius CC0 puis lance la bataille 3D
+await loadAllCC0Models();
+build3DTerrain();
+build3DObjectives();
+resetGame();
+</script>
+</body>
+</html>

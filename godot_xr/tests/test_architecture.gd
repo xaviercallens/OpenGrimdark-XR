@@ -104,6 +104,14 @@ func _init() -> void:
 	if mh_ms > 5000.0 or los_ms > 5000.0:
 		errors.append("CPU budget exceeded: mh=%.1f ms los=%.1f ms" % [mh_ms, los_ms])
 
+	# 7. Verify Quaternius CC0 GLB 3D artifacts & GDScript RL+MCTS AI loaded cleanly
+	if int(scene.loaded_glb_count) < 7:
+		errors.append("Expected 7 CC0 GLB models loaded, got %d" % int(scene.loaded_glb_count))
+	var ai_rec: Dictionary = scene.recommend_ai_move("az-6")
+	if not ai_rec.has("action") or String(ai_rec["action"]) == "":
+		errors.append("GDScript AIRlMcts failed to recommend a valid action")
+	print("CC0 GLB models: %d/7 | GDScript RL+MCTS rec for az-6: %s" % [int(scene.loaded_glb_count), String(ai_rec.get("action", "NONE"))])
+
 	if errors.size() > 0:
 		for e in errors:
 			printerr("FAIL: " + e)
