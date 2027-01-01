@@ -3,18 +3,20 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>OpenGrimdark 2D — Forge Rouge (Mobile & Web)</title>
+<title>OpenGrimdark 2D — Forge Rouge (2, 3 ou 4 Joueurs · Mobile & Web)</title>
 <style>
   :root {
-    --bg: #0e1015;
-    --panel: #161922;
+    --bg: #0c0d12;
+    --panel: #151821;
     --panel2: #1d2230;
     --border: #2c3344;
     --text: #eef1f7;
     --muted: #9aa4ba;
     --gold: #e0ae53;
-    --azur: #2d66eb;
-    --viride: #77883e;
+    --azur: #2255df;
+    --viride: #74853b;
+    --carapace: #6e35ad;
+    --acier: #6f7c8f;
     --ok: #4dd48d;
     --danger: #eb5850;
   }
@@ -23,107 +25,104 @@
   #app {
     display: grid;
     grid-template-rows: auto 1fr auto;
-    grid-template-columns: 1fr 340px;
+    grid-template-columns: 1fr 355px;
     grid-template-areas: "top top" "board side" "bar side";
     height: 100dvh;
   }
   header {
     grid-area: top;
     display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
-    background: var(--panel); border-bottom: 1px solid var(--border); padding: 8px 12px;
+    background: var(--panel); border-bottom: 1px solid var(--border); padding: 7px 11px;
   }
-  .brand { font-weight: 800; letter-spacing: 0.04em; color: var(--gold); font-size: 14px; display: flex; align-items: center; gap: 8px; }
+  .brand { font-weight: 800; letter-spacing: 0.03em; color: var(--gold); font-size: 13.5px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
   .score-pill {
-    display: flex; align-items: center; gap: 8px; background: #10131b; border: 1px solid var(--border);
-    border-radius: 99px; padding: 4px 10px; font-size: 12px; font-weight: 700;
+    display: flex; align-items: center; gap: 7px; flex-wrap: wrap; background: #0f1219; border: 1px solid var(--border);
+    border-radius: 99px; padding: 3px 10px; font-size: 11.5px; font-weight: 700;
   }
-  .tag-az { color: #6fa0ff; }
-  .tag-vi { color: #a7be5c; }
-  .top-btns { display: flex; gap: 6px; flex-wrap: wrap; }
+  .top-btns { display: flex; gap: 5px; flex-wrap: wrap; align-items: center; }
   button, select {
     background: var(--panel2); color: var(--text); border: 1px solid var(--border);
-    border-radius: 8px; padding: 6px 10px; font-size: 12px; font-weight: 600; cursor: pointer;
+    border-radius: 8px; padding: 5px 9px; font-size: 12px; font-weight: 600; cursor: pointer;
     touch-action: manipulation;
   }
   button:hover, select:hover { border-color: var(--gold); }
   button.primary { background: #3b2d14; border-color: var(--gold); color: #ffd47a; }
   button.active { background: #1f4433; border-color: var(--ok); color: #b7ffda; }
-  button.danger { background: #3e191a; border-color: var(--danger); color: #ffb5b0; }
   button:disabled { opacity: 0.4; cursor: not-allowed; }
 
   #board-wrap {
     grid-area: board; position: relative; overflow: hidden;
-    background: radial-gradient(circle at 50% 50%, #2b1411, #0d0a0a 85%);
+    background: radial-gradient(circle at 50% 45%, #301712, #0d0908 88%);
     display: flex; align-items: center; justify-content: center;
   }
   canvas { display: block; width: 100%; height: 100%; touch-action: none; }
   #toast {
-    position: absolute; top: 10px; left: 50%; transform: translateX(-50%);
-    background: rgba(12, 14, 20, 0.92); border: 1px solid var(--gold); color: #fff;
-    padding: 6px 12px; border-radius: 99px; font-size: 12px; pointer-events: none;
-    max-width: 92%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    position: absolute; top: 8px; left: 50%; transform: translateX(-50%);
+    background: rgba(12, 14, 20, 0.93); border: 1px solid var(--gold); color: #fff;
+    padding: 5px 12px; border-radius: 99px; font-size: 12px; pointer-events: none;
+    max-width: 94%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
 
   #action-bar {
     grid-area: bar; background: var(--panel); border-top: 1px solid var(--border);
-    padding: 8px 10px; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    padding: 7px 10px; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
   }
-  .act-group { display: flex; gap: 6px; flex-wrap: wrap; }
+  .act-group { display: flex; gap: 5px; flex-wrap: wrap; }
   .sel-brief { font-size: 12px; color: var(--muted); }
   .sel-brief strong { color: #fff; }
 
   aside {
     grid-area: side; background: var(--panel); border-left: 1px solid var(--border);
-    padding: 10px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px;
+    padding: 10px; overflow-y: auto; display: flex; flex-direction: column; gap: 9px;
   }
-  .card { background: #12151e; border: 1px solid var(--border); border-radius: 10px; padding: 10px; font-size: 12px; line-height: 1.45; }
+  .card { background: #11141d; border: 1px solid var(--border); border-radius: 10px; padding: 9px; font-size: 12px; line-height: 1.45; }
   .card h2 { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin-bottom: 6px; }
-  .roster-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .faction-ctrl { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+  .fac-pill {
+    display: flex; align-items: center; gap: 5px; padding: 3px 8px; border-radius: 7px;
+    background: #191d29; border: 1px solid var(--border); font-size: 11px; cursor: pointer;
+  }
+  .roster-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; max-height: 225px; overflow-y: auto; }
   .u-chip {
     display: flex; align-items: center; justify-content: space-between; gap: 4px;
-    padding: 5px 7px; border-radius: 7px; background: #191d29; border: 1px solid transparent;
+    padding: 4px 6px; border-radius: 6px; background: #191d29; border: 1px solid transparent;
     cursor: pointer; font-size: 11px;
   }
-  .u-chip.dead { opacity: 0.35; text-decoration: line-through; }
-  .u-chip.acted { opacity: 0.62; }
+  .u-chip.dead { opacity: 0.32; text-decoration: line-through; }
+  .u-chip.acted { opacity: 0.6; }
   .u-chip.sel { border-color: var(--gold); background: #2c2313; }
   .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
-  .log-box { max-height: 190px; overflow-y: auto; font-size: 11.5px; display: flex; flex-direction: column; gap: 4px; }
+  .log-box { max-height: 175px; overflow-y: auto; font-size: 11.5px; display: flex; flex-direction: column; gap: 4px; }
   .log-line { padding: 4px 6px; border-radius: 5px; background: #181c27; border-left: 3px solid var(--border); }
-  .log-line.az { border-left-color: var(--azur); }
-  .log-line.vi { border-left-color: var(--viride); }
-  .log-line.sys { border-left-color: var(--gold); }
 
-  /* Modal règles / victoire */
   .modal-bg {
-    position: fixed; inset: 0; background: rgba(6, 8, 12, 0.8); z-index: 50;
+    position: fixed; inset: 0; background: rgba(6, 8, 12, 0.82); z-index: 50;
     display: none; align-items: center; justify-content: center; padding: 14px;
   }
   .modal-bg.open { display: flex; }
   .modal {
     background: var(--panel); border: 1px solid var(--gold); border-radius: 12px;
-    max-width: 560px; width: 100%; max-height: 86dvh; overflow-y: auto; padding: 16px; font-size: 13px; line-height: 1.55;
+    max-width: 580px; width: 100%; max-height: 86dvh; overflow-y: auto; padding: 16px; font-size: 13px; line-height: 1.55;
   }
   .modal h2 { color: var(--gold); font-size: 16px; margin-bottom: 8px; }
   .modal h3 { color: #fff; font-size: 13px; margin: 10px 0 4px; }
   .modal ul { padding-left: 18px; color: #d5dce8; }
   .modal li { margin-bottom: 4px; }
 
-  /* Mode Mobile adaptatif (< 880px) */
-  @media (max-width: 880px) {
+  @media (max-width: 900px) {
     #app {
       grid-template-columns: 1fr;
       grid-template-rows: auto 1fr auto;
       grid-template-areas: "top" "board" "bar";
     }
     aside {
-      position: fixed; right: 0; top: 48px; bottom: 0; width: min(90vw, 340px); z-index: 40;
-      transform: translateX(102%); transition: transform 0.2s ease; box-shadow: -8px 0 24px rgba(0,0,0,0.6);
+      position: fixed; right: 0; top: 48px; bottom: 0; width: min(92vw, 355px); z-index: 40;
+      transform: translateX(102%); transition: transform 0.2s ease; box-shadow: -8px 0 24px rgba(0,0,0,0.65);
     }
     aside.drawer-open { transform: translateX(0); }
     #btn-drawer { display: inline-block; }
   }
-  @media (min-width: 881px) {
+  @media (min-width: 901px) {
     #btn-drawer { display: none; }
   }
 </style>
@@ -133,23 +132,22 @@
   <header>
     <div class="brand">
       <span>⚔️ OPENGRIMDARK 2D</span>
-      <span class="score-pill">
-        <span id="round-lbl">T1/4</span>
-        <span>·</span>
-        <span class="tag-az">Azur <span id="vp-az">0</span></span>
-        <span>—</span>
-        <span class="tag-vi">Viride <span id="vp-vi">0</span></span>
-      </span>
+      <span class="score-pill" id="score-pill"></span>
     </div>
     <div class="top-btns">
-      <select id="mode-sel" title="Mode de jeu">
-        <option value="ai" selected>Solo vs IA (Viride)</option>
-        <option value="pvp">2 Joueurs (Hot-Seat)</option>
+      <select id="players-sel" title="Nombre de camps">
+        <option value="2" selected>2 Joueurs (Azur vs Viride)</option>
+        <option value="3">3 Joueurs (+ Carapace)</option>
+        <option value="4">4 Joueurs (+ Carapace & Acier)</option>
+      </select>
+      <select id="mode-sel" title="Humains / IA">
+        <option value="solo" selected>Solo vs IA</option>
+        <option value="hotseat">Tous Humains (Hot-Seat)</option>
       </select>
       <button id="btn-rules" class="primary">📖 Règles</button>
-      <button id="btn-drawer">📋 Équipes & Log</button>
-      <button id="btn-3d" onclick="location.href='index.html'">3D</button>
-      <button id="btn-reset">↻</button>
+      <button id="btn-drawer">📋 Équipes</button>
+      <button onclick="location.href='index.html'">3D</button>
+      <button id="btn-reset" title="Nouvelle partie">↻</button>
     </div>
   </header>
 
@@ -165,17 +163,18 @@
       <button id="act-shoot">🎯 Tirer</button>
       <button id="act-melee">⚔️ Assaut</button>
       <button id="act-guard">🛡️ Couvert</button>
-      <button id="act-done" class="primary">✓ Finir unité</button>
+      <button id="act-done" class="primary">✓ Finir</button>
     </div>
   </div>
 
   <aside id="side-drawer">
     <div class="card">
-      <h2>Tour & Activation active</h2>
+      <h2>Tour, Camps & Contrôle (clic = Humain / IA)</h2>
       <div id="turn-info"></div>
+      <div class="faction-ctrl" id="faction-ctrl"></div>
     </div>
     <div class="card">
-      <h2>Équipes du plateau Forge Rouge (7 vs 7)</h2>
+      <h2>Équipes sur le plateau Forge Rouge</h2>
       <div class="roster-grid" id="roster-grid"></div>
     </div>
     <div class="card">
@@ -188,33 +187,26 @@
 <!-- Modale Règles -->
 <div class="modal-bg" id="rules-modal">
   <div class="modal">
-    <h2>📖 Règles rapides — OpenGrimdark 2D (Forge Rouge 30×22")</h2>
-    <p style="color:var(--muted); margin-bottom:8px;">Jeu d'escarmouche tactique original (MIT/CC0) basé sur le plan de votre plateau 30×22" et ses 2 équipes (7 Azur vs 7 Viride).</p>
-    <h3>1. Déroulement (4 Tours, activation alternée)</h3>
+    <h2>📖 Règles — OpenGrimdark 2D (Forge Rouge 30×22" · 2, 3 ou 4 Joueurs)</h2>
+    <p style="color:var(--muted); margin-bottom:8px;">Jeu d'escarmouche tactique open source (MIT/CC0) fidèle au plan réel de votre plateau martien 30×22", jouable à 2, 3 ou 4 joueurs en Solo vs IA, Hot-Seat ou mixte (cliquez un camp dans le panneau Équipes pour basculer Humain / IA).</p>
+    <h3>1. Les 4 équipes inspirées de vos figurines</h3>
     <ul>
-      <li>Les camps activent <strong>1 combattant à tour de rôle</strong> (Azur commence).</li>
-      <li>Chaque combattant dispose de <strong>2 Points d'Action (2 PA)</strong> par tour.</li>
-      <li>Quand toutes les unités vivantes ont joué, les <strong>objectifs (3 marqueurs dorés)</strong> sont scorés : <strong>+1 PV</strong> par objectif où votre camp a strictement plus de figurines à <strong>≤ 3"</strong>.</li>
-      <li>Chaque tranche de <strong>2 ennemis éliminés</strong> rapporte aussi <strong>+1 PV</strong>.</li>
+      <li><strong style="color:#6fa0ff;">Azur (7 combattants bleus) :</strong> rapides (M 6"), tir précis (CT 3+, Capitaine 2+ avec 4++ et 4 PV), portée 18–24".</li>
+      <li><strong style="color:#a7be5c;">Viride (7 guerriers vert olive) :</strong> lents (M 5"), très résistants (E5 + FNP 5+), redoutables de près (Faucheur fléau 6A F6 PA-2 D2).</li>
+      <li><strong style="color:#c590ff;">Carapace (3–4J · 5 bio-éclaireurs violet & os) :</strong> ultra-rapides (M 7"), essaim agile, redoutables en assaut et prise d'objectifs.</li>
+      <li><strong style="color:#b6c2d4;">Acier (4J · 4 vétérans fer-noir) :</strong> blindage d'élite (Svg 2+ / 5++, 3 PV), armes lourdes longue portée (24", F6 PA-2 D2).</li>
     </ul>
-    <h3>2. Actions (1 PA chacune, max 1 fois par type)</h3>
+    <h3>2. Déroulement (4 Tours · Activation alternée)</h3>
     <ul>
-      <li><strong>🏃 Bouger :</strong> déplace le combattant jusqu'à sa valeur <code>M"</code> (6" Azur, 5" Viride) sans traverser une ruine haute.</li>
-      <li><strong>🎯 Tirer :</strong> cible un ennemi à portée avec <strong>Ligne de Vue (LoS) dégagée</strong> (les ruines hautes ≥ 3" bloquent la LoS ; les barricades basses &lt; 3" laissent passer la LoS mais donnent un <strong>Couvert +1 sauvegarde</strong> si la cible est à ≤ 2" d'un décor).</li>
-      <li><strong>⚔️ Assaut :</strong> corps-à-corps à <strong>≤ 2,5"</strong> (ignore le couvert, +1 attaque bonus).</li>
-      <li><strong>🛡️ Couvert :</strong> met l'unité en garde (<code>+1</code> sauvegarde jusqu'au prochain tour) et termine son activation.</li>
+      <li>Chaque camp actif joue <strong>1 combattant à tour de rôle</strong> (cycle 2, 3 ou 4 camps).</li>
+      <li>Chaque combattant dispose de <strong>2 Points d'Action (2 PA)</strong> par tour : <strong>🏃 Bouger</strong>, <strong>🎯 Tirer</strong>, <strong>⚔️ Assaut</strong> (≤ 2,5", ignore couvert, +1 attaque) ou <strong>🛡️ Couvert</strong> (+1 sauvegarde).</li>
+      <li><strong>Objectifs (3 marqueurs dorés) :</strong> à la fin de chaque tour, le camp ayant strictement le plus de figurines à <strong>≤ 3"</strong> d'un objectif marque <strong>+1 PV</strong>.</li>
+      <li><strong>Éliminations :</strong> chaque tranche de <strong>2 ennemis éliminés</strong> rapporte <strong>+1 PV</strong>.</li>
     </ul>
-    <h3>3. Résolution des dés (D6)</h3>
+    <h3>3. Terrains & Couvert</h3>
     <ul>
-      <li><strong>Touche :</strong> D6 ≥ <code>CT</code> (1 échoue toujours).</li>
-      <li><strong>Blesse (Force vs Endurance) :</strong> F ≥ 2E → <code>2+</code> · F &gt; E → <code>3+</code> · F = E → <code>4+</code> · F &lt; E → <code>5+</code> · 2F ≤ E → <code>6+</code>.</li>
-      <li><strong>Sauvegarde :</strong> <code>Svg - PA</code> (ou Invulnérable si meilleure, améliorée de 1 en Couvert, max 2+).</li>
-      <li><strong>Résilience Viride (FNP 5+) :</strong> chaque point de dégât subi est annulé sur <code>5+</code> sur D6.</li>
-    </ul>
-    <h3>4. Équipes du plateau</h3>
-    <ul>
-      <li><strong class="tag-az">Azur (7) :</strong> rapides (M 6"), précis (CT 3+, Capitaine 2+ avec 4++ et 4 PV), portée 18–24".</li>
-      <li><strong class="tag-vi">Viride (7) :</strong> lents (M 5"), très résistants (E5 + FNP 5+), redoutables à courte portée (Faucheur 6A F6 PA-2 D2).</li>
+      <li><strong>Ruines hautes (parois grises ≥ 3") :</strong> bloquent la Ligne de Vue (LoS) et le déplacement.</li>
+      <li><strong>Barricades à turbine (bord doré &lt; 3") :</strong> laissent passer la LoS mais confèrent <strong>Couvert (+1 sauvegarde)</strong> à toute figurine située à ≤ 2".</li>
     </ul>
     <div style="margin-top:12px; text-align:right;">
       <button class="primary" onclick="closeModal('rules-modal')">Compris — Jouer !</button>
@@ -226,7 +218,7 @@
 <div class="modal-bg" id="win-modal">
   <div class="modal" style="text-align:center;">
     <h2 id="win-title">Fin de bataille</h2>
-    <p id="win-desc" style="margin:10px 0 14px; color:#dce3f0;"></p>
+    <div id="win-desc" style="margin:10px 0 14px; color:#dce3f0;"></div>
     <button class="primary" onclick="resetGame(); closeModal('win-modal');">Rejouer une partie</button>
   </div>
 </div>
@@ -235,9 +227,19 @@
 const BOARD = {
   w: 30, h: 22,
   walkways: [
-    { x: 15.0, z: 4.2,  w: 24.0, d: 3.4 },
-    { x: 15.0, z: 12.6, w: 26.0, d: 2.2 },
-    { x: 13.5, z: 17.6, w: 18.0, d: 3.8 }
+    { x: 15.0, z: 4.2,  w: 24.4, d: 3.5, pattern: "plates" },
+    { x: 15.0, z: 12.4, w: 26.4, d: 2.3, pattern: "cross"  },
+    { x: 13.2, z: 17.6, w: 18.6, d: 4.0, pattern: "ribs"   }
+  ],
+  drains: [
+    { x: 14.3, z: 5.5, r: 0.65 }, { x: 15.8, z: 5.5, r: 0.65 },
+    { x: 25.0, z: 17.5, r: 0.9 }, { x: 2.0, z: 12.8, r: 0.7 }
+  ],
+  scorchMarks: [
+    { x: 23.6, z: 8.1, rx: 2.2, rz: 1.5 },
+    { x: 9.2,  z: 9.3, rx: 2.4, rz: 1.6 },
+    { x: 19.6, z: 16.4, rx: 2.0, rz: 1.3 },
+    { x: 5.6,  z: 4.3, rx: 2.0, rz: 1.3 }
   ],
   objectives: [
     { id: "O1", label: "Forge Nord",  x: 15.0, z: 4.2 },
@@ -265,29 +267,168 @@ const TERRAIN = [
   { id: "barricade-se-b", kind: "fan_barricade", x: 23.6, z: 19.8, w: 0.5, d: 2.4, h: 2.4, rot: 0.0 }
 ];
 
-const INITIAL_UNITS = [
-  { id: "az-1", faction: "Azur",   name: "Sentinelle NO",  role: "Tireur",  color: "#2d66eb", base_mm: 32, x: 7.8,  z: 2.8,  m: 6, rng: 24, a: 4, bs: 3, s: 4, ap: -1, d: 1, t: 4, sv: 3, inv: null, w: 2, fnp: null },
-  { id: "az-2", faction: "Azur",   name: "Tireur NE",      role: "Tireur",  color: "#2d66eb", base_mm: 32, x: 18.8, z: 2.8,  m: 6, rng: 24, a: 4, bs: 3, s: 4, ap: -1, d: 1, t: 4, sv: 3, inv: null, w: 2, fnp: null },
-  { id: "az-3", faction: "Azur",   name: "Flanqueur E",    role: "Éclaireur",color: "#2d66eb",base_mm: 32, x: 23.6, z: 2.9,  m: 6, rng: 24, a: 4, bs: 3, s: 4, ap: -1, d: 1, t: 4, sv: 3, inv: null, w: 2, fnp: null },
-  { id: "az-4", faction: "Azur",   name: "Assaut Ouest",   role: "Assaut",  color: "#2d66eb", base_mm: 32, x: 7.4,  z: 7.4,  m: 6, rng: 18, a: 4, bs: 3, s: 4, ap: -1, d: 1, t: 4, sv: 3, inv: null, w: 2, fnp: null },
-  { id: "az-5", faction: "Azur",   name: "Briseur Centre", role: "Briseur", color: "#2d66eb", base_mm: 32, x: 10.1, z: 10.9, m: 6, rng: 18, a: 4, bs: 3, s: 5, ap: -1, d: 1, t: 4, sv: 3, inv: null, w: 2, fnp: null },
-  { id: "az-6", faction: "Azur",   name: "Capitaine Azur", role: "Chef",    color: "#1c4df0", base_mm: 40, x: 16.5, z: 15.2, m: 6, rng: 18, a: 5, bs: 2, s: 7, ap: -2, d: 2, t: 4, sv: 3, inv: 4,    w: 4, fnp: null },
-  { id: "az-7", faction: "Azur",   name: "Soutien Sud",    role: "Soutien", color: "#2d66eb", base_mm: 32, x: 10.6, z: 17.5, m: 6, rng: 24, a: 4, bs: 3, s: 4, ap: -1, d: 1, t: 4, sv: 3, inv: null, w: 2, fnp: null },
-  { id: "vi-1", faction: "Viride", name: "Faucheur Centre",role: "Fléau",   color: "#77883e", base_mm: 32, x: 20.9, z: 7.5,  m: 5, rng: 12, a: 6, bs: 3, s: 6, ap: -2, d: 2, t: 5, sv: 3, inv: null, w: 3, fnp: 5 },
-  { id: "vi-2", faction: "Viride", name: "Champion Est",   role: "Chef",    color: "#637330", base_mm: 32, x: 27.6, z: 8.2,  m: 5, rng: 18, a: 5, bs: 3, s: 5, ap: -2, d: 2, t: 5, sv: 3, inv: 5,    w: 3, fnp: 5 },
-  { id: "vi-3", faction: "Viride", name: "Garde Centre",   role: "Lourd",   color: "#77883e", base_mm: 32, x: 13.4, z: 10.6, m: 5, rng: 18, a: 4, bs: 3, s: 5, ap: -1, d: 1, t: 5, sv: 3, inv: null, w: 2, fnp: 5 },
-  { id: "vi-4", faction: "Viride", name: "Traqueur Ouest", role: "Lourd",   color: "#77883e", base_mm: 32, x: 4.2,  z: 13.1, m: 5, rng: 18, a: 4, bs: 3, s: 5, ap: -1, d: 1, t: 5, sv: 3, inv: null, w: 2, fnp: 5 },
-  { id: "vi-5", faction: "Viride", name: "Embusqué SO",    role: "Lourd",   color: "#77883e", base_mm: 32, x: 3.4,  z: 17.6, m: 5, rng: 18, a: 4, bs: 3, s: 5, ap: -1, d: 1, t: 5, sv: 3, inv: null, w: 2, fnp: 5 },
-  { id: "vi-6", faction: "Viride", name: "Brute Sud",      role: "Lourd",   color: "#77883e", base_mm: 32, x: 19.2, z: 18.6, m: 5, rng: 18, a: 4, bs: 3, s: 5, ap: -1, d: 1, t: 5, sv: 3, inv: null, w: 2, fnp: 5 },
-  { id: "vi-7", faction: "Viride", name: "Vétéran SE",     role: "Vétéran", color: "#77883e", base_mm: 32, x: 26.4, z: 19.8, m: 5, rng: 18, a: 5, bs: 3, s: 5, ap: -1, d: 2, t: 5, sv: 3, inv: null, w: 2, fnp: 5 }
-];
+const FACTION_META = {
+  Azur:     { label: "Azur",     color: "#2255df", text: "#6fa0ff", style: "marine" },
+  Viride:   { label: "Viride",   color: "#74853b", text: "#a7be5c", style: "plague" },
+  Carapace: { label: "Carapace", color: "#5e2b99", text: "#c590ff", style: "bio"    },
+  Acier:    { label: "Acier",    color: "#6b788b", text: "#b6c2d4", style: "heavy"  }
+};
 
-// Gravier déterministe pour texture martienne 2D légère
-const GRAVEL = Array.from({ length: 700 }, (_, i) => {
-  const s1 = Math.sin(i * 12.9898) * 43758.5453;
-  const s2 = Math.sin(i * 78.233 + 1.3) * 24634.6345;
-  return { x: (s1 - Math.floor(s1)) * BOARD.w, z: (s2 - Math.floor(s2)) * BOARD.h, dark: i % 2 === 0 };
-});
+const FACTION_ROSTERS = {
+  Azur: [
+    { id: "az-1", faction: "Azur", name: "Sentinelle NO",  role: "Tireur",    color: "#2255df", base_mm: 32, x: 7.8,  z: 2.8,  m: 6, rng: 24, a: 4, bs: 3, s: 4, ap: -1, d: 1, t: 4, sv: 3, inv: null, w: 2, fnp: null },
+    { id: "az-2", faction: "Azur", name: "Tireur NE",      role: "Tireur",    color: "#2255df", base_mm: 32, x: 18.8, z: 2.8,  m: 6, rng: 24, a: 4, bs: 3, s: 4, ap: -1, d: 1, t: 4, sv: 3, inv: null, w: 2, fnp: null },
+    { id: "az-3", faction: "Azur", name: "Flanqueur E",    role: "Éclaireur", color: "#2255df", base_mm: 32, x: 23.6, z: 2.9,  m: 6, rng: 24, a: 4, bs: 3, s: 4, ap: -1, d: 1, t: 4, sv: 3, inv: null, w: 2, fnp: null },
+    { id: "az-4", faction: "Azur", name: "Assaut Ouest",   role: "Assaut",    color: "#2255df", base_mm: 32, x: 7.4,  z: 7.4,  m: 6, rng: 18, a: 4, bs: 3, s: 4, ap: -1, d: 1, t: 4, sv: 3, inv: null, w: 2, fnp: null },
+    { id: "az-5", faction: "Azur", name: "Briseur Centre", role: "Briseur",   color: "#2255df", base_mm: 32, x: 10.1, z: 10.9, m: 6, rng: 18, a: 4, bs: 3, s: 5, ap: -1, d: 1, t: 4, sv: 3, inv: null, w: 2, fnp: null },
+    { id: "az-6", faction: "Azur", name: "Capitaine Azur", role: "Chef",      color: "#1a48f0", base_mm: 40, x: 16.5, z: 15.2, m: 6, rng: 18, a: 5, bs: 2, s: 7, ap: -2, d: 2, t: 4, sv: 3, inv: 4,    w: 4, fnp: null, weapon: "plasma" },
+    { id: "az-7", faction: "Azur", name: "Soutien Sud",    role: "Soutien",   color: "#2255df", base_mm: 32, x: 10.6, z: 17.5, m: 6, rng: 24, a: 4, bs: 3, s: 4, ap: -1, d: 1, t: 4, sv: 3, inv: null, w: 2, fnp: null }
+  ],
+  Viride: [
+    { id: "vi-1", faction: "Viride", name: "Faucheur Centre", role: "Fléau",   color: "#74853b", base_mm: 32, x: 20.9, z: 7.5,  m: 5, rng: 12, a: 6, bs: 3, s: 6, ap: -2, d: 2, t: 5, sv: 3, inv: null, w: 3, fnp: 5, weapon: "flail" },
+    { id: "vi-2", faction: "Viride", name: "Champion Est",    role: "Chef",    color: "#637330", base_mm: 32, x: 27.6, z: 8.2,  m: 5, rng: 18, a: 5, bs: 3, s: 5, ap: -2, d: 2, t: 5, sv: 3, inv: 5,    w: 3, fnp: 5 },
+    { id: "vi-3", faction: "Viride", name: "Garde Centre",    role: "Lourd",   color: "#74853b", base_mm: 32, x: 13.4, z: 10.6, m: 5, rng: 18, a: 4, bs: 3, s: 5, ap: -1, d: 1, t: 5, sv: 3, inv: null, w: 2, fnp: 5 },
+    { id: "vi-4", faction: "Viride", name: "Traqueur Ouest",  role: "Lourd",   color: "#74853b", base_mm: 32, x: 4.2,  z: 13.1, m: 5, rng: 18, a: 4, bs: 3, s: 5, ap: -1, d: 1, t: 5, sv: 3, inv: null, w: 2, fnp: 5 },
+    { id: "vi-5", faction: "Viride", name: "Embusqué SO",     role: "Lourd",   color: "#74853b", base_mm: 32, x: 3.4,  z: 17.6, m: 5, rng: 18, a: 4, bs: 3, s: 5, ap: -1, d: 1, t: 5, sv: 3, inv: null, w: 2, fnp: 5 },
+    { id: "vi-6", faction: "Viride", name: "Brute Sud",       role: "Lourd",   color: "#74853b", base_mm: 32, x: 19.2, z: 18.6, m: 5, rng: 18, a: 4, bs: 3, s: 5, ap: -1, d: 1, t: 5, sv: 3, inv: null, w: 2, fnp: 5 },
+    { id: "vi-7", faction: "Viride", name: "Vétéran SE",      role: "Vétéran", color: "#74853b", base_mm: 32, x: 26.4, z: 19.8, m: 5, rng: 18, a: 5, bs: 3, s: 5, ap: -1, d: 2, t: 5, sv: 3, inv: null, w: 2, fnp: 5 }
+  ],
+  Carapace: [
+    { id: "ca-1", faction: "Carapace", name: "Rôdeur Est",       role: "Bio-scout", color: "#5e2b99", base_mm: 28, x: 25.0, z: 12.0, m: 7, rng: 12, a: 5, bs: 3, s: 4, ap: -1, d: 1, t: 4, sv: 4, inv: null, w: 2, fnp: null },
+    { id: "ca-2", faction: "Carapace", name: "Griffe Nord-Est",  role: "Essaim",    color: "#5e2b99", base_mm: 28, x: 27.6, z: 3.4,  m: 7, rng: 12, a: 5, bs: 3, s: 4, ap: -1, d: 1, t: 4, sv: 4, inv: null, w: 2, fnp: null },
+    { id: "ca-3", faction: "Carapace", name: "Bondisseur Est",   role: "Essaim",    color: "#5e2b99", base_mm: 28, x: 28.0, z: 14.8, m: 7, rng: 12, a: 5, bs: 3, s: 4, ap: -1, d: 1, t: 4, sv: 4, inv: null, w: 2, fnp: null },
+    { id: "ca-4", faction: "Carapace", name: "Alpha Carapace",   role: "Chef",      color: "#4a1f82", base_mm: 36, x: 27.8, z: 5.2,  m: 7, rng: 14, a: 6, bs: 3, s: 6, ap: -2, d: 2, t: 5, sv: 3, inv: 5,    w: 3, fnp: null },
+    { id: "ca-5", faction: "Carapace", name: "Pisteuse Sud-Est", role: "Essaim",    color: "#5e2b99", base_mm: 28, x: 23.0, z: 15.2, m: 7, rng: 12, a: 5, bs: 3, s: 4, ap: -1, d: 1, t: 4, sv: 4, inv: null, w: 2, fnp: null }
+  ],
+  Acier: [
+    { id: "ac-1", faction: "Acier", name: "Rempart NO",     role: "Vétéran", color: "#6b788b", base_mm: 36, x: 2.0,  z: 7.4,  m: 5, rng: 24, a: 4, bs: 3, s: 6, ap: -2, d: 2, t: 5, sv: 2, inv: 5, w: 3, fnp: null },
+    { id: "ac-2", faction: "Acier", name: "Canon Ouest",    role: "Lourd",   color: "#6b788b", base_mm: 36, x: 2.0,  z: 10.6, m: 5, rng: 24, a: 4, bs: 3, s: 6, ap: -2, d: 2, t: 5, sv: 2, inv: 5, w: 3, fnp: null },
+    { id: "ac-3", faction: "Acier", name: "Commandeur Fer", role: "Chef",    color: "#556173", base_mm: 40, x: 5.2,  z: 1.8,  m: 5, rng: 24, a: 5, bs: 2, s: 7, ap: -2, d: 2, t: 5, sv: 2, inv: 4, w: 4, fnp: null },
+    { id: "ac-4", faction: "Acier", name: "Sentinelle SO",  role: "Vétéran", color: "#6b788b", base_mm: 36, x: 6.4,  z: 20.1, m: 5, rng: 24, a: 4, bs: 3, s: 6, ap: -2, d: 2, t: 5, sv: 2, inv: 5, w: 3, fnp: null }
+  ]
+};
+
+// Texture procédurale hors écran du tapis martien rouge (générée une fois = 60 FPS fluide sur mobile)
+let boardTex = null;
+function buildBoardTexture() {
+  const tw = 1200, th = 880;
+  const c = document.createElement("canvas");
+  c.width = tw; c.height = th;
+  const g = c.getContext("2d");
+  const sx = tw / BOARD.w, sy = th / BOARD.h;
+
+  // Base ocre-rouge martien dégradé
+  const bg = g.createRadialGradient(tw * 0.5, th * 0.45, 60, tw * 0.5, th * 0.5, tw * 0.72);
+  bg.addColorStop(0, "#b13f29");
+  bg.addColorStop(0.6, "#973220");
+  bg.addColorStop(1, "#7b2618");
+  g.fillStyle = bg;
+  g.fillRect(0, 0, tw, th);
+
+  // Gravier martien multi-échelle (comme Photo 1 & 2)
+  let seed = 1337;
+  const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+  for (let i = 0; i < 14000; i++) {
+    const x = rnd() * tw, y = rnd() * th;
+    const sz = 1 + rnd() * 2.8;
+    const pick = rnd();
+    g.fillStyle = pick < 0.35 ? "rgba(86,22,12,0.45)" :
+                  pick < 0.75 ? "rgba(196,82,52,0.34)" :
+                  "rgba(232,144,96,0.28)";
+    g.fillRect(x, y, sz, sz * (0.7 + rnd() * 0.6));
+  }
+
+  // Petits rochers ocre/beige anguleux (Photo 2)
+  for (let i = 0; i < 95; i++) {
+    const x = rnd() * tw, y = rnd() * th, r = 3 + rnd() * 6;
+    g.fillStyle = "rgba(40,14,10,0.45)";
+    g.beginPath(); g.ellipse(x + 2, y + 2, r, r * 0.7, rnd() * 3, 0, Math.PI * 2); g.fill();
+    g.fillStyle = rnd() < 0.5 ? "#c98b5b" : "#9c6744";
+    g.beginPath(); g.ellipse(x, y, r, r * 0.7, rnd() * 3, 0, Math.PI * 2); g.fill();
+  }
+
+  // Taches sombres de suie / brûlure (Photo 1 & 5)
+  for (const sc of BOARD.scorchMarks) {
+    const sg = g.createRadialGradient(sc.x * sx, sc.z * sy, 4, sc.x * sx, sc.z * sy, sc.rx * sx);
+    sg.addColorStop(0, "rgba(28,16,12,0.58)");
+    sg.addColorStop(1, "rgba(28,16,12,0)");
+    g.fillStyle = sg;
+    g.beginPath(); g.ellipse(sc.x * sx, sc.z * sy, sc.rx * sx, sc.rz * sy, 0, 0, Math.PI * 2); g.fill();
+  }
+
+  // Travées industrielles métalliques détaillées (Photos 2, 3, 5)
+  for (const wk of BOARD.walkways) {
+    const x0 = (wk.x - wk.w / 2) * sx, y0 = (wk.z - wk.d / 2) * sy;
+    const ww = wk.w * sx, hh = wk.d * sy;
+    g.fillStyle = "rgba(62,46,38,0.82)";
+    g.fillRect(x0, y0, ww, hh);
+    g.strokeStyle = "rgba(28,18,14,0.88)";
+    g.lineWidth = 3;
+    g.strokeRect(x0, y0, ww, hh);
+
+    if (wk.pattern === "cross") {
+      // Grille à croisillons en X + médaillons (exactement comme Photo 3!)
+      const tile = hh;
+      for (let tx = x0; tx < x0 + ww - tile * 0.4; tx += tile) {
+        g.strokeStyle = "rgba(148,108,76,0.45)";
+        g.lineWidth = 2;
+        g.strokeRect(tx + 3, y0 + 3, tile - 6, hh - 6);
+        g.beginPath();
+        g.moveTo(tx + 5, y0 + 5); g.lineTo(tx + tile - 5, y0 + hh - 5);
+        g.moveTo(tx + tile - 5, y0 + 5); g.lineTo(tx + 5, y0 + hh - 5);
+        g.stroke();
+        g.fillStyle = "rgba(162,118,80,0.5)";
+        g.beginPath(); g.arc(tx + tile / 2, y0 + hh / 2, tile * 0.14, 0, Math.PI * 2); g.fill();
+      }
+    } else if (wk.pattern === "ribs") {
+      // Quai nervuré vertical (Photo 3 bas & Photo 5 bas)
+      const step = sx * 1.15;
+      for (let tx = x0 + 6; tx < x0 + ww - 6; tx += step) {
+        g.fillStyle = "rgba(92,68,52,0.55)";
+        g.fillRect(tx, y0 + 8, step * 0.48, hh - 16);
+        g.strokeStyle = "rgba(32,20,16,0.65)";
+        g.lineWidth = 1.5;
+        g.strokeRect(tx, y0 + 8, step * 0.48, hh - 16);
+      }
+    } else {
+      // Plaques rivetées (travée Nord)
+      const step = sx * 2.4;
+      g.strokeStyle = "rgba(128,96,70,0.38)";
+      g.lineWidth = 1.8;
+      for (let tx = x0 + step; tx < x0 + ww; tx += step) {
+        g.beginPath(); g.moveTo(tx, y0); g.lineTo(tx, y0 + hh); g.stroke();
+      }
+      g.beginPath(); g.moveTo(x0, y0 + hh / 2); g.lineTo(x0 + ww, y0 + hh / 2); g.stroke();
+    }
+    // Poussière rouge par-dessus les bords des plaques
+    for (let i = 0; i < 420; i++) {
+      const px = x0 + rnd() * ww, py = y0 + rnd() * hh;
+      g.fillStyle = "rgba(154,53,36,0.28)";
+      g.fillRect(px, py, 2.5, 2.5);
+    }
+  }
+
+  // Trappes / bouches d'aération circulaires (Photo 2 & 5)
+  for (const dr of BOARD.drains) {
+    const cx = dr.x * sx, cy = dr.z * sy, r = dr.r * sx;
+    g.fillStyle = "rgba(48,32,24,0.82)";
+    g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = "rgba(154,104,70,0.6)";
+    g.lineWidth = 2;
+    g.stroke();
+    for (let k = -2; k <= 2; k++) {
+      g.beginPath(); g.moveTo(cx - r * 0.7, cy + k * r * 0.25); g.lineTo(cx + r * 0.7, cy + k * r * 0.25); g.stroke();
+    }
+  }
+
+  // Pliures physiques du tapis 2x2
+  g.strokeStyle = "rgba(22,8,6,0.62)";
+  g.lineWidth = 3;
+  g.beginPath(); g.moveTo(tw / 2, 0); g.lineTo(tw / 2, th); g.stroke();
+  g.beginPath(); g.moveTo(0, th / 2); g.lineTo(tw, th / 2); g.stroke();
+
+  return c;
+}
 
 let G = null;
 let fxShots = [];
@@ -295,43 +436,55 @@ const canvas = document.getElementById("board");
 const ctx = canvas.getContext("2d");
 let view = { ox: 0, oy: 0, sc: 20 };
 
+function activeFactionsForCount(n) {
+  return ["Azur", "Viride", "Carapace", "Acier"].slice(0, n);
+}
+
 function resetGame() {
+  const nPlayers = parseInt(document.getElementById("players-sel").value, 10);
+  const mode = document.getElementById("mode-sel").value;
+  const factions = activeFactionsForCount(nPlayers);
+  const isAI = {};
+  const vp = {}, kills = {};
+  factions.forEach((f, idx) => {
+    isAI[f] = mode === "solo" && idx > 0;
+    vp[f] = 0;
+    kills[f] = 0;
+  });
+
+  const units = [];
+  for (const f of factions) {
+    for (const u of FACTION_ROSTERS[f]) {
+      units.push({
+        ...u, hp: u.w, alive: true, acted: false, apLeft: 2,
+        moved: false, fought: false, guard: false
+      });
+    }
+  }
+
   G = {
-    round: 1,
-    maxRounds: 4,
-    turnFaction: "Azur",
-    mode: document.getElementById("mode-sel").value,
-    vp: { Azur: 0, Viride: 0 },
-    kills: { Azur: 0, Viride: 0 },
-    selectedId: null,
-    action: null, // "move" | "shoot" | "melee"
-    over: false,
-    units: INITIAL_UNITS.map(u => ({
-      ...u, hp: u.w, alive: true, acted: false, apLeft: 2,
-      moved: false, fought: false, guard: false
-    })),
-    logs: []
+    round: 1, maxRounds: 4, factions, isAI,
+    turnIdx: 0,
+    vp, kills, units,
+    selectedId: null, action: null, over: false, logs: []
   };
   fxShots = [];
-  addLog("sys", "Début de la bataille sur Forge Rouge (30×22\"). Tour 1 — Camp Azur active en premier.");
-  toast("Tour 1 — Camp Azur : sélectionnez un combattant bleu.");
+  addLog("sys", `Bataille ${nPlayers} joueurs (${factions.join(" · ")}) sur Forge Rouge 30×22".`);
+  toast(`Tour 1 — Camp ${currentFaction()} : sélectionnez un combattant.`);
   renderAll();
+  maybeTriggerAI();
 }
 
-function addLog(cls, msg) {
-  G.logs.unshift({ cls, msg });
-  if (G.logs.length > 40) G.logs.pop();
-}
-
-function toast(msg) {
-  document.getElementById("toast").textContent = msg;
-}
+function currentFaction() { return G.factions[G.turnIdx]; }
+function addLog(faction, msg) { G.logs.unshift({ faction, msg }); if (G.logs.length > 50) G.logs.pop(); }
+function toast(msg) { document.getElementById("toast").textContent = msg; }
+function dist(a, b) { return Math.hypot(a.x - b.x, a.z - b.z); }
+function rollD6() { return 1 + Math.floor(Math.random() * 6); }
 
 function segIntersectsRect(ax, az, bx, bz, t, pad = 0) {
   const cr = Math.cos(-t.rot), sr = Math.sin(-t.rot);
   const toL = (x, z) => { const dx = x - t.x, dz = z - t.z; return [dx * cr - dz * sr, dx * sr + dz * cr]; };
-  const [x0, y0] = toL(ax, az);
-  const [x1, y1] = toL(bx, bz);
+  const [x0, y0] = toL(ax, az), [x1, y1] = toL(bx, bz);
   const hx = t.w / 2 + pad, hy = t.d / 2 + pad;
   let t0 = 0, t1 = 1;
   const dx = x1 - x0, dy = y1 - y0;
@@ -346,33 +499,12 @@ function segIntersectsRect(ax, az, bx, bz, t, pad = 0) {
   return t0 <= t1;
 }
 
-function hasLoS(u, v) {
-  return !TERRAIN.some(t => t.h >= 3.0 && segIntersectsRect(u.x, u.z, v.x, v.z, t, 0));
-}
-
-function pointInTerrain(x, z, pad = 0.55) {
-  return TERRAIN.some(t => segIntersectsRect(x, z, x, z, t, pad));
-}
-
-function moveBlocked(u, tx, tz) {
-  return TERRAIN.some(t => t.h >= 3.0 && segIntersectsRect(u.x, u.z, tx, tz, t, 0.35));
-}
-
-function inCover(u) {
-  return u.guard || TERRAIN.some(t => segIntersectsRect(u.x, u.z, u.x, u.z, t, 2.0));
-}
-
-function dist(a, b) { return Math.hypot(a.x - b.x, a.z - b.z); }
-
-function woundTarget(s, t) {
-  if (s >= 2 * t) return 2;
-  if (s > t) return 3;
-  if (s === t) return 4;
-  if (2 * s <= t) return 6;
-  return 5;
-}
-
-function rollD6() { return 1 + Math.floor(Math.random() * 6); }
+function hasLoS(u, v) { return !TERRAIN.some(t => t.h >= 3.0 && segIntersectsRect(u.x, u.z, v.x, v.z, t, 0)); }
+function pointInTerrain(x, z, pad = 0.5) { return TERRAIN.some(t => segIntersectsRect(x, z, x, z, t, pad)); }
+function moveBlocked(u, tx, tz) { return TERRAIN.some(t => t.h >= 3.0 && segIntersectsRect(u.x, u.z, tx, tz, t, 0.35)); }
+function inCover(u) { return u.guard || TERRAIN.some(t => segIntersectsRect(u.x, u.z, u.x, u.z, t, 2.0)); }
+function woundTarget(s, t) { return s >= 2 * t ? 2 : s > t ? 3 : s === t ? 4 : 2 * s <= t ? 6 : 5; }
+function activeUnit() { return G.units.find(u => u.id === G.selectedId && u.alive); }
 
 function resolveAttack(att, def, isMelee) {
   const numAttacks = att.a + (isMelee ? 1 : 0);
@@ -382,21 +514,11 @@ function resolveAttack(att, def, isMelee) {
   const bestSave = def.inv ? Math.min(modSave, def.inv) : modSave;
 
   let hits = 0, wounds = 0, unsaved = 0, totalDmg = 0;
-  for (let i = 0; i < numAttacks; i++) {
-    const r = rollD6();
-    if (r >= att.bs && r >= 2) hits++;
-  }
-  for (let i = 0; i < hits; i++) {
-    const r = rollD6();
-    if (r >= wT && r >= 2) wounds++;
-  }
-  for (let i = 0; i < wounds; i++) {
-    if (bestSave > 6 || rollD6() < bestSave) unsaved++;
-  }
+  for (let i = 0; i < numAttacks; i++) { const r = rollD6(); if (r >= att.bs && r >= 2) hits++; }
+  for (let i = 0; i < hits; i++) { const r = rollD6(); if (r >= wT && r >= 2) wounds++; }
+  for (let i = 0; i < wounds; i++) { if (bestSave > 6 || rollD6() < bestSave) unsaved++; }
   for (let i = 0; i < unsaved; i++) {
-    for (let k = 0; k < att.d; k++) {
-      if (!def.fnp || rollD6() < def.fnp) totalDmg++;
-    }
+    for (let k = 0; k < att.d; k++) { if (!def.fnp || rollD6() < def.fnp) totalDmg++; }
   }
 
   def.hp = Math.max(0, def.hp - totalDmg);
@@ -408,17 +530,10 @@ function resolveAttack(att, def, isMelee) {
     if (G.kills[att.faction] % 2 === 0) G.vp[att.faction] += 1;
   }
 
-  fxShots.push({ x1: att.x, z1: att.z, x2: def.x, z2: def.z, color: isMelee ? "#ffd066" : att.color, dmg: totalDmg, t: Date.now() });
-  const kind = isMelee ? "⚔️ Assaut" : "🎯 Tir";
-  const covTxt = coverBonus ? " (couvert +1)" : "";
-  const killTxt = killed ? " 💀 ÉLIMINÉ !" : ` (${def.hp}/${def.w} PV)`;
-  addLog(att.faction === "Azur" ? "az" : "vi",
-    `${kind} ${att.name} → ${def.name} : ${hits}/${numAttacks} touches, ${wounds} bl. (${wT}+), ${unsaved} non svg${covTxt} → ${totalDmg} PV${killTxt}`);
-  toast(`${att.name} inflige ${totalDmg} PV à ${def.name}${killed ? " — ÉLIMINÉ !" : ""}`);
-}
-
-function activeUnit() {
-  return G.units.find(u => u.id === G.selectedId && u.alive);
+  fxShots.push({ x1: att.x, z1: att.z, x2: def.x, z2: def.z, color: isMelee ? "#ffd066" : FACTION_META[att.faction].text, dmg: totalDmg, t: Date.now() });
+  const kind = isMelee ? "⚔️" : "🎯";
+  addLog(att.faction, `${kind} ${att.name} → ${def.name} : ${hits}/${numAttacks} T, ${wounds} B (${wT}+), ${unsaved} NS${coverBonus ? " (couv.)" : ""} → ${totalDmg} PV${killed ? " 💀" : ""}`);
+  toast(`${att.name} → ${def.name} : -${totalDmg} PV${killed ? " (ÉLIMINÉ !)" : ""}`);
 }
 
 function finishUnitActivation() {
@@ -430,31 +545,32 @@ function finishUnitActivation() {
 }
 
 function scoreRound() {
-  const gains = { Azur: 0, Viride: 0 };
+  const gains = {};
+  G.factions.forEach(f => { gains[f] = 0; });
   for (const obj of BOARD.objectives) {
-    const az = G.units.filter(u => u.alive && u.faction === "Azur" && dist(u, obj) <= 3.0).length;
-    const vi = G.units.filter(u => u.alive && u.faction === "Viride" && dist(u, obj) <= 3.0).length;
-    if (az > vi) gains.Azur++;
-    else if (vi > az) gains.Viride++;
+    const counts = G.factions.map(f => ({
+      f, n: G.units.filter(u => u.alive && u.faction === f && dist(u, obj) <= 3.0).length
+    })).sort((a, b) => b.n - a.n);
+    if (counts[0].n > 0 && (counts.length === 1 || counts[0].n > counts[1].n)) {
+      gains[counts[0].f]++;
+    }
   }
-  G.vp.Azur += gains.Azur;
-  G.vp.Viride += gains.Viride;
-  addLog("sys", `Fin du Tour ${G.round} — Objectifs : Azur +${gains.Azur} PV, Viride +${gains.Viride} PV (Score ${G.vp.Azur}–${G.vp.Viride}).`);
+  G.factions.forEach(f => { G.vp[f] += gains[f]; });
+  const summary = G.factions.map(f => `${f} +${gains[f]} (${G.vp[f]})`).join(" · ");
+  addLog("sys", `Fin Tour ${G.round} — Objectifs : ${summary}`);
 }
 
 function checkGameOver() {
-  const aliveAz = G.units.some(u => u.alive && u.faction === "Azur");
-  const aliveVi = G.units.some(u => u.alive && u.faction === "Viride");
-  if (!aliveAz || !aliveVi || G.round > G.maxRounds) {
+  const aliveFactions = G.factions.filter(f => G.units.some(u => u.alive && u.faction === f));
+  if (aliveFactions.length <= 1 || G.round > G.maxRounds) {
     G.over = true;
-    let title = "Égalité tactique !";
-    if (!aliveVi && aliveAz) title = "Victoire totale Azur !";
-    else if (!aliveAz && aliveVi) title = "Victoire totale Viride !";
-    else if (G.vp.Azur > G.vp.Viride) title = "Victoire de l'équipe Azur !";
-    else if (G.vp.Viride > G.vp.Azur) title = "Victoire de l'équipe Viride !";
-    document.getElementById("win-title").textContent = title;
-    document.getElementById("win-desc").textContent =
-      `Score final : Azur ${G.vp.Azur} PV (${G.kills.Azur} éliminations) — Viride ${G.vp.Viride} PV (${G.kills.Viride} éliminations).`;
+    const ranking = G.factions.slice().sort((a, b) => (G.vp[b] - G.vp[a]) || (G.kills[b] - G.kills[a]));
+    const winner = aliveFactions.length === 1 ? aliveFactions[0] : ranking[0];
+    document.getElementById("win-title").textContent =
+      aliveFactions.length === 1 ? `Victoire totale : ${winner} !` : `Classement final — ${winner} en tête !`;
+    document.getElementById("win-desc").innerHTML = ranking.map((f, idx) =>
+      `<div style="margin:4px 0;"><strong style="color:${FACTION_META[f].text}">#${idx + 1} ${f}</strong> : ${G.vp[f]} PV · ${G.kills[f]} éliminations</div>`
+    ).join("");
     document.getElementById("win-modal").classList.add("open");
     return true;
   }
@@ -463,13 +579,18 @@ function checkGameOver() {
 
 function advanceTurn() {
   if (checkGameOver()) { renderAll(); return; }
-  const nextFaction = G.turnFaction === "Azur" ? "Viride" : "Azur";
-  const canNext = G.units.some(u => u.alive && !u.acted && u.faction === nextFaction);
-  const canCurr = G.units.some(u => u.alive && !u.acted && u.faction === G.turnFaction);
-
-  if (canNext) {
-    G.turnFaction = nextFaction;
-  } else if (!canCurr) {
+  // Cherche le prochain camp dans le cycle qui a au moins 1 figurine prête
+  let found = false;
+  for (let step = 1; step <= G.factions.length; step++) {
+    const idx = (G.turnIdx + step) % G.factions.length;
+    const f = G.factions[idx];
+    if (G.units.some(u => u.alive && !u.acted && u.faction === f)) {
+      G.turnIdx = idx;
+      found = true;
+      break;
+    }
+  }
+  if (!found) {
     scoreRound();
     G.round++;
     if (checkGameOver()) { renderAll(); return; }
@@ -477,60 +598,55 @@ function advanceTurn() {
       if (!u.alive) continue;
       u.acted = false; u.apLeft = 2; u.moved = false; u.fought = false; u.guard = false;
     }
-    G.turnFaction = "Azur";
+    G.turnIdx = G.factions.findIndex(f => G.units.some(u => u.alive && u.faction === f));
+    if (G.turnIdx < 0) G.turnIdx = 0;
     addLog("sys", `Début du Tour ${G.round}/${G.maxRounds}.`);
   }
-
-  toast(`Tour ${G.round} — Camp ${G.turnFaction} : choisissez un combattant.`);
+  toast(`Tour ${G.round} — Camp ${currentFaction()}${G.isAI[currentFaction()] ? " (IA)" : ""} : à jouer.`);
   renderAll();
+  maybeTriggerAI();
+}
 
-  if (!G.over && G.mode === "ai" && G.turnFaction === "Viride") {
-    setTimeout(runAITurn, 420);
+function maybeTriggerAI() {
+  if (!G.over && G.isAI[currentFaction()]) {
+    setTimeout(runAITurn, 380);
   }
 }
 
 function runAITurn() {
-  if (G.over || G.turnFaction !== "Viride") return;
-  const ready = G.units.filter(u => u.alive && !u.acted && u.faction === "Viride");
-  const enemies = G.units.filter(u => u.alive && u.faction === "Azur");
+  const fac = currentFaction();
+  if (G.over || !G.isAI[fac]) return;
+  const ready = G.units.filter(u => u.alive && !u.acted && u.faction === fac);
+  const enemies = G.units.filter(u => u.alive && u.faction !== fac);
   if (!ready.length || !enemies.length) { advanceTurn(); return; }
 
-  // Choisit l'unité Viride la plus proche d'un ennemi ou d'un objectif
   ready.sort((a, b) => Math.min(...enemies.map(e => dist(a, e))) - Math.min(...enemies.map(e => dist(b, e))));
   const u = ready[0];
   G.selectedId = u.id;
 
-  // 1. Essayer tir ou assaut immédiat
   const meleeT = enemies.find(e => dist(u, e) <= 2.5);
   if (meleeT) {
     resolveAttack(u, meleeT, true);
     u.fought = true; u.apLeft--;
   } else {
-    // 2. Déplacement vers l'objectif le plus proche ou l'ennemi le plus proche
     const nearestObj = BOARD.objectives.slice().sort((a, b) => dist(u, a) - dist(u, b))[0];
     const nearestEn = enemies.slice().sort((a, b) => dist(u, a) - dist(u, b))[0];
-    const goal = dist(u, nearestEn) < 10 ? nearestEn : nearestObj;
+    const goal = dist(u, nearestEn) < 9.5 ? nearestEn : nearestObj;
     const dx = goal.x - u.x, dz = goal.z - u.z;
     const d = Math.hypot(dx, dz) || 1;
     const step = Math.min(u.m, Math.max(0, d - 1.8));
-    let nx = Math.max(1, Math.min(BOARD.w - 1, u.x + (dx / d) * step));
-    let nz = Math.max(1, Math.min(BOARD.h - 1, u.z + (dz / d) * step));
+    const nx = Math.max(1, Math.min(BOARD.w - 1, u.x + (dx / d) * step));
+    const nz = Math.max(1, Math.min(BOARD.h - 1, u.z + (dz / d) * step));
     if (!pointInTerrain(nx, nz, 0.5) && !moveBlocked(u, nx, nz)) {
       u.x = nx; u.z = nz; u.moved = true; u.apLeft--;
-      addLog("vi", `🏃 ${u.name} avance vers (${u.x.toFixed(1)}", ${u.z.toFixed(1)}").`);
+      addLog(fac, `🏃 ${u.name} avance vers (${u.x.toFixed(1)}", ${u.z.toFixed(1)}").`);
     }
-    // 3. Tir ou assaut après mouvement
-    const aliveEn = G.units.filter(e => e.alive && e.faction === "Azur");
+    const aliveEn = G.units.filter(e => e.alive && e.faction !== fac);
     const m2 = aliveEn.find(e => dist(u, e) <= 2.5);
     const shootable = aliveEn.filter(e => dist(u, e) <= u.rng && hasLoS(u, e)).sort((a, b) => a.hp - b.hp);
-    if (m2 && u.apLeft > 0) {
-      resolveAttack(u, m2, true); u.fought = true; u.apLeft--;
-    } else if (shootable.length && u.apLeft > 0) {
-      resolveAttack(u, shootable[0], false); u.fought = true; u.apLeft--;
-    } else if (u.apLeft > 0) {
-      u.guard = true; u.apLeft = 0;
-      addLog("vi", `🛡️ ${u.name} se met à couvert (+1 svg).`);
-    }
+    if (m2 && u.apLeft > 0) { resolveAttack(u, m2, true); u.fought = true; u.apLeft--; }
+    else if (shootable.length && u.apLeft > 0) { resolveAttack(u, shootable[0], false); u.fought = true; u.apLeft--; }
+    else if (u.apLeft > 0) { u.guard = true; u.apLeft = 0; addLog(fac, `🛡️ ${u.name} se met à couvert.`); }
   }
   finishUnitActivation();
 }
@@ -542,7 +658,7 @@ function resizeCanvas() {
   canvas.width = Math.max(1, Math.floor(r.width * dpr));
   canvas.height = Math.max(1, Math.floor(r.height * dpr));
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  const pad = 16;
+  const pad = 14;
   const sc = Math.min((r.width - pad * 2) / BOARD.w, (r.height - pad * 2) / BOARD.h);
   view = { sc, ox: (r.width - BOARD.w * sc) / 2, oy: (r.height - BOARD.h * sc) / 2 };
 }
@@ -550,38 +666,72 @@ function resizeCanvas() {
 function toPx(x, z) { return [view.ox + x * view.sc, view.oy + z * view.sc]; }
 function toBoard(px, py) { return { x: (px - view.ox) / view.sc, z: (py - view.oy) / view.sc }; }
 
+function drawMiniature(u, ux, uy, rad, isSel, isReady) {
+  const style = FACTION_META[u.faction].style;
+  // Ombre directionnelle chaude (comme Photos 2 & 3)
+  ctx.beginPath(); ctx.ellipse(ux + rad * 0.42, uy + rad * 0.35, rad * 1.05, rad * 0.85, 0.3, 0, Math.PI * 2);
+  ctx.fillStyle = "rgba(8, 3, 2, 0.56)"; ctx.fill();
+
+  // Socle réaliste par camp (bleu gravier, olive boue, noir bio, gris acier)
+  ctx.beginPath(); ctx.arc(ux, uy, rad, 0, Math.PI * 2);
+  ctx.fillStyle = style === "bio" ? "#1d1d22" : style === "plague" ? "#56632a" : style === "marine" ? "#1943bd" : "#3a414d";
+  ctx.fill();
+  ctx.lineWidth = isSel ? 3 : isReady ? 2 : 1.2;
+  ctx.strokeStyle = isSel ? "#ffd47a" : isReady ? "#ffffff" : "rgba(255,255,255,0.38)";
+  ctx.stroke();
+
+  if (style === "bio") {
+    // Bio-éclaireur violet + membres os (Photo 1!)
+    ctx.strokeStyle = "#e8dec8"; ctx.lineWidth = Math.max(2, rad * 0.22);
+    ctx.beginPath();
+    ctx.moveTo(ux - rad * 0.75, uy + rad * 0.25); ctx.lineTo(ux + rad * 0.2, uy);
+    ctx.moveTo(ux - rad * 0.55, uy - rad * 0.35); ctx.lineTo(ux + rad * 0.1, uy);
+    ctx.stroke();
+    ctx.fillStyle = "#5b2496";
+    ctx.beginPath(); ctx.ellipse(ux + rad * 0.05, uy - rad * 0.05, rad * 0.68, rad * 0.32, -0.15, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = "#c590ff"; ctx.lineWidth = 1; ctx.stroke();
+  } else if (style === "plague") {
+    // Guerrier olive armure lourde + fléau à boules sur vi-1 (Photo 2!)
+    ctx.fillStyle = "#7c8e3e";
+    ctx.beginPath(); ctx.arc(ux - rad * 0.22, uy - rad * 0.1, rad * 0.44, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(ux + rad * 0.24, uy + rad * 0.05, rad * 0.42, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#95a84e";
+    ctx.beginPath(); ctx.arc(ux, uy - rad * 0.05, rad * 0.30, 0, Math.PI * 2); ctx.fill();
+    if (u.weapon === "flail") {
+      ctx.strokeStyle = "#c8d483"; ctx.lineWidth = 1.8;
+      ctx.beginPath(); ctx.moveTo(ux, uy); ctx.lineTo(ux + rad * 0.95, uy + rad * 0.65); ctx.stroke();
+      ctx.fillStyle = "#b4c46a";
+      ctx.beginPath(); ctx.arc(ux + rad * 0.98, uy + rad * 0.68, rad * 0.22, 0, Math.PI * 2); ctx.fill();
+    }
+  } else {
+    // Armure énergétique épaulières + backpack (Azur Photo 3 & Acier)
+    const bodyCol = style === "marine" ? "#2d68ff" : "#808fa6";
+    const hiCol = style === "marine" ? "#6da2ff" : "#c4d0e0";
+    ctx.fillStyle = bodyCol;
+    ctx.beginPath(); ctx.ellipse(ux, uy, rad * 0.68, rad * 0.46, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = hiCol;
+    ctx.beginPath(); ctx.arc(ux, uy, rad * 0.28, 0, Math.PI * 2); ctx.fill();
+    if (u.weapon === "plasma") {
+      ctx.strokeStyle = "#5ee7ff"; ctx.lineWidth = 2.4;
+      ctx.beginPath(); ctx.moveTo(ux + rad * 0.2, uy); ctx.lineTo(ux + rad * 1.05, uy + rad * 0.25); ctx.stroke();
+    }
+  }
+}
+
 function drawBoard() {
   const w = canvas.parentElement.clientWidth, h = canvas.parentElement.clientHeight;
   ctx.clearRect(0, 0, w, h);
 
-  // Tapis martien rouge
+  if (!boardTex) boardTex = buildBoardTexture();
   const [bx0, by0] = toPx(0, 0);
-  ctx.fillStyle = "#9a3524";
-  ctx.fillRect(bx0, by0, BOARD.w * view.sc, BOARD.h * view.sc);
-  ctx.strokeStyle = "#e0ae53";
-  ctx.lineWidth = 2;
-  ctx.strokeRect(bx0, by0, BOARD.w * view.sc, BOARD.h * view.sc);
+  const bwPx = BOARD.w * view.sc, bhPx = BOARD.h * view.sc;
+  ctx.drawImage(boardTex, bx0, by0, bwPx, bhPx);
+  ctx.strokeStyle = "#e0ae53"; ctx.lineWidth = 2;
+  ctx.strokeRect(bx0, by0, bwPx, bhPx);
 
-  // Gravier subtil
-  for (const g of GRAVEL) {
-    const [gx, gz] = toPx(g.x, g.z);
-    ctx.fillStyle = g.dark ? "rgba(95,28,16,0.35)" : "rgba(195,84,56,0.25)";
-    ctx.fillRect(gx, gz, 2, 2);
-  }
-
-  // Travées bronze industrielles
-  for (const wk of BOARD.walkways) {
-    const [x, y] = toPx(wk.x - wk.w / 2, wk.z - wk.d / 2);
-    ctx.fillStyle = "rgba(74, 54, 42, 0.80)";
-    ctx.fillRect(x, y, wk.w * view.sc, wk.d * view.sc);
-    ctx.strokeStyle = "rgba(32, 20, 14, 0.7)";
-    ctx.lineWidth = 1;
-    ctx.strokeRect(x, y, wk.w * view.sc, wk.d * view.sc);
-  }
-
-  // Grille 2" + pliures 2x2
-  ctx.strokeStyle = "rgba(30, 12, 8, 0.22)";
-  ctx.lineWidth = 1;
+  // Grille discrète 2"
+  ctx.strokeStyle = "rgba(24, 10, 6, 0.16)";
+  ctx.lineWidth = 0.8;
   for (let x = 2; x < BOARD.w; x += 2) {
     const [a, b] = toPx(x, 0), [c, d] = toPx(x, BOARD.h);
     ctx.beginPath(); ctx.moveTo(a, b); ctx.lineTo(c, d); ctx.stroke();
@@ -590,48 +740,57 @@ function drawBoard() {
     const [a, b] = toPx(0, z), [c, d] = toPx(BOARD.w, z);
     ctx.beginPath(); ctx.moveTo(a, b); ctx.lineTo(c, d); ctx.stroke();
   }
-  ctx.strokeStyle = "rgba(18, 6, 4, 0.55)";
-  ctx.lineWidth = 1.6;
-  for (const [[x1, z1], [x2, z2]] of [[[15, 0], [15, 22]], [[0, 11], [30, 11]]]) {
-    const [a, b] = toPx(x1, z1), [c, d] = toPx(x2, z2);
-    ctx.beginPath(); ctx.moveTo(a, b); ctx.lineTo(c, d); ctx.stroke();
-  }
 
   // 3 Objectifs (zone 3")
   for (const obj of BOARD.objectives) {
     const [ox, oy] = toPx(obj.x, obj.z);
-    const az = G.units.filter(u => u.alive && u.faction === "Azur" && dist(u, obj) <= 3.0).length;
-    const vi = G.units.filter(u => u.alive && u.faction === "Viride" && dist(u, obj) <= 3.0).length;
-    const col = az > vi ? "rgba(45,102,235,0.28)" : vi > az ? "rgba(119,136,62,0.32)" : "rgba(224,174,83,0.16)";
-    const ring = az > vi ? "#6fa0ff" : vi > az ? "#a7be5c" : "#e0ae53";
+    const counts = G.factions.map(f => ({
+      f, n: G.units.filter(u => u.alive && u.faction === f && dist(u, obj) <= 3.0).length
+    })).sort((a, b) => b.n - a.n);
+    const owner = counts[0].n > 0 && (counts.length === 1 || counts[0].n > counts[1].n) ? counts[0].f : null;
+    const ring = owner ? FACTION_META[owner].text : "#e0ae53";
     ctx.beginPath(); ctx.arc(ox, oy, 3.0 * view.sc, 0, Math.PI * 2);
-    ctx.fillStyle = col; ctx.fill();
-    ctx.setLineDash([5, 4]); ctx.strokeStyle = ring; ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.fillStyle = owner ? `${FACTION_META[owner].color}38` : "rgba(224,174,83,0.14)"; ctx.fill();
+    ctx.setLineDash([5, 4]); ctx.strokeStyle = ring; ctx.lineWidth = 1.6; ctx.stroke();
     ctx.setLineDash([]);
-    ctx.beginPath(); ctx.arc(ox, oy, 6, 0, Math.PI * 2);
-    ctx.fillStyle = ring; ctx.fill();
+    ctx.beginPath(); ctx.arc(ox, oy, 5.5, 0, Math.PI * 2); ctx.fillStyle = ring; ctx.fill();
     ctx.fillStyle = "#fff"; ctx.font = "bold 10px system-ui"; ctx.textAlign = "center";
     ctx.fillText(obj.id, ox, oy - 9);
   }
 
-  // Décors (ruines hautes & barricades turbines)
+  // Décors MDF / métal réalistes (tranches bois + face acier + turbine Photo 3)
   for (const t of TERRAIN) {
     const [tx, ty] = toPx(t.x, t.z);
     ctx.save();
     ctx.translate(tx, ty);
     ctx.rotate(t.rot);
     const rw = t.w * view.sc, rd = t.d * view.sc;
-    ctx.fillStyle = "rgba(12, 6, 4, 0.45)";
-    ctx.fillRect(-rw / 2 + 4, -rd / 2 + 4, rw, rd);
-    ctx.fillStyle = t.kind === "fan_barricade" ? "#a69e94" : "#6b6159";
-    ctx.fillRect(-rw / 2, -rd / 2, rw, rd);
-    ctx.strokeStyle = t.kind === "fan_barricade" ? "#e0ae53" : "#1c1714";
-    ctx.lineWidth = t.kind === "fan_barricade" ? 1.8 : 1.4;
-    ctx.strokeRect(-rw / 2, -rd / 2, rw, rd);
+    const shX = t.h * 2.1, shY = t.h * 1.6;
+    ctx.fillStyle = "rgba(10, 4, 3, 0.52)";
+    ctx.fillRect(-rw / 2 + shX, -rd / 2 + shY, rw, rd);
+
+    if (t.kind === "fan_barricade") {
+      ctx.fillStyle = "#bab3a8";
+      ctx.fillRect(-rw / 2, -rd / 2, rw, rd);
+      ctx.strokeStyle = "#4d3826"; ctx.lineWidth = 2;
+      ctx.strokeRect(-rw / 2, -rd / 2, rw, rd);
+      // Cercle turbine central (Photo 3!)
+      const fr = Math.max(4, Math.min(rw, rd) * 0.45);
+      ctx.fillStyle = "#3a3532";
+      ctx.beginPath(); ctx.arc(0, 0, fr, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = "#e0ae53"; ctx.lineWidth = 1.3; ctx.stroke();
+    } else {
+      ctx.fillStyle = "#7a6f66";
+      ctx.fillRect(-rw / 2, -rd / 2, rw, rd);
+      ctx.strokeStyle = "#3d2a1d"; ctx.lineWidth = 2;
+      ctx.strokeRect(-rw / 2, -rd / 2, rw, rd);
+      ctx.strokeStyle = "rgba(215,205,192,0.45)"; ctx.lineWidth = 1;
+      ctx.strokeRect(-rw / 2 + 2, -rd / 2 + 2, Math.max(1, rw - 4), Math.max(1, rd - 4));
+    }
     ctx.restore();
   }
 
-  // Halos d'action de l'unité sélectionnée
+  // Halos d'action
   const sel = activeUnit();
   if (sel) {
     const [sx, sy] = toPx(sel.x, sel.z);
@@ -647,7 +806,7 @@ function drawBoard() {
         if (dist(sel, e) <= sel.rng && hasLoS(sel, e)) {
           const [ex, ey] = toPx(e.x, e.z);
           ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(ex, ey);
-          ctx.strokeStyle = "rgba(77,212,141,0.75)"; ctx.lineWidth = 2; ctx.stroke();
+          ctx.strokeStyle = "rgba(77,212,141,0.78)"; ctx.lineWidth = 2; ctx.stroke();
         }
       }
     }
@@ -658,63 +817,50 @@ function drawBoard() {
     }
   }
 
-  // Effets de tir récents
+  // Effets de tir
   const now = Date.now();
   fxShots = fxShots.filter(f => now - f.t < 1100);
   for (const f of fxShots) {
     const [x1, y1] = toPx(f.x1, f.z1), [x2, y2] = toPx(f.x2, f.z2);
     ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2);
-    ctx.strokeStyle = f.color; ctx.lineWidth = 3.2; ctx.stroke();
-    ctx.fillStyle = "#fff"; ctx.font = "bold 12px system-ui"; ctx.textAlign = "center";
+    ctx.strokeStyle = f.color; ctx.lineWidth = 3; ctx.stroke();
+    ctx.fillStyle = "#fff"; ctx.font = "bold 11.5px system-ui"; ctx.textAlign = "center";
     ctx.fillText(`-${f.dmg} PV`, x2, y2 - 14);
   }
 
-  // Combattants
+  // Figurines
   for (const u of G.units) {
     if (!u.alive) continue;
     const [ux, uy] = toPx(u.x, u.z);
-    const rad = Math.max(10, ((u.base_mm / 25.4) * 0.5) * view.sc * 1.15);
-    const isSel = u.id === G.selectedId;
-    const isReady = u.faction === G.turnFaction && !u.acted;
+    const rad = Math.max(10, ((u.base_mm / 25.4) * 0.5) * view.sc * 1.18);
+    drawMiniature(u, ux, uy, rad, u.id === G.selectedId, u.faction === currentFaction() && !u.acted);
 
-    // Ombre + socle
-    ctx.beginPath(); ctx.arc(ux + 2, uy + 3, rad, 0, Math.PI * 2);
-    ctx.fillStyle = "rgba(0,0,0,0.45)"; ctx.fill();
-    ctx.beginPath(); ctx.arc(ux, uy, rad, 0, Math.PI * 2);
-    ctx.fillStyle = u.color; ctx.fill();
-    ctx.lineWidth = isSel ? 3 : isReady ? 2 : 1.2;
-    ctx.strokeStyle = isSel ? "#ffd47a" : isReady ? "#ffffff" : "rgba(255,255,255,0.35)";
-    ctx.stroke();
-
-    // Indicateur couvert
     if (inCover(u)) {
-      ctx.beginPath(); ctx.arc(ux + rad * 0.72, uy - rad * 0.72, 4.5, 0, Math.PI * 2);
+      ctx.beginPath(); ctx.arc(ux + rad * 0.72, uy - rad * 0.72, 4.2, 0, Math.PI * 2);
       ctx.fillStyle = "#e0ae53"; ctx.fill();
     }
-
-    // Barre de PV
     const bw = rad * 1.9, bh = 4;
-    ctx.fillStyle = "rgba(0,0,0,0.75)";
+    ctx.fillStyle = "rgba(0,0,0,0.78)";
     ctx.fillRect(ux - bw / 2, uy + rad + 3, bw, bh);
     ctx.fillStyle = u.hp === u.w ? "#4dd48d" : u.hp === 1 ? "#eb5850" : "#e0ae53";
     ctx.fillRect(ux - bw / 2, uy + rad + 3, bw * (u.hp / u.w), bh);
 
-    // ID court
-    ctx.fillStyle = "#fff"; ctx.font = "bold 9.5px system-ui"; ctx.textAlign = "center";
-    ctx.fillText(u.id, ux, uy + 3);
+    ctx.fillStyle = "#fff"; ctx.font = "bold 9px system-ui"; ctx.textAlign = "center";
+    ctx.fillText(u.id, ux, uy + rad + 15);
   }
 }
 
 function renderAll() {
-  document.getElementById("round-lbl").textContent = `T${Math.min(G.round, G.maxRounds)}/${G.maxRounds}`;
-  document.getElementById("vp-az").textContent = G.vp.Azur;
-  document.getElementById("vp-vi").textContent = G.vp.Viride;
+  const fac = currentFaction();
+  document.getElementById("score-pill").innerHTML =
+    `<span>T${Math.min(G.round, G.maxRounds)}/${G.maxRounds}</span>` +
+    G.factions.map(f => `<span style="color:${FACTION_META[f].text}">${f[0]}${f[1]} ${G.vp[f]}</span>`).join("<span>·</span>");
 
   const sel = activeUnit();
-  const canPlay = !G.over && !(G.mode === "ai" && G.turnFaction === "Viride");
+  const canPlay = !G.over && !G.isAI[fac];
   document.getElementById("sel-brief").innerHTML = sel
-    ? `<strong>${sel.name}</strong> (${sel.hp}/${sel.w} PV · <strong>${sel.apLeft} PA</strong> · M${sel.m}" · Portée ${sel.rng}"${inCover(sel) ? " · 🛡️ Couvert" : ""})`
-    : `Camp actif : <strong>${G.turnFaction}</strong> — choisissez un combattant prêt`;
+    ? `<strong style="color:${FACTION_META[sel.faction].text}">${sel.name}</strong> (${sel.hp}/${sel.w} PV · <strong>${sel.apLeft} PA</strong> · M${sel.m}" · ${sel.rng}"${inCover(sel) ? " · 🛡️" : ""})`
+    : `Camp actif : <strong style="color:${FACTION_META[fac].text}">${fac}${G.isAI[fac] ? " (IA)" : ""}</strong>`;
 
   const setBtn = (id, enabled, active) => {
     const b = document.getElementById(id);
@@ -728,42 +874,55 @@ function renderAll() {
   setBtn("act-done",  canPlay && sel, false);
 
   document.getElementById("turn-info").innerHTML =
-    `Tour <strong>${Math.min(G.round, G.maxRounds)} / ${G.maxRounds}</strong> · Camp actif : <strong class="${G.turnFaction === "Azur" ? "tag-az" : "tag-vi"}">${G.turnFaction}</strong><br/>` +
-    `Éliminations : Azur ${G.kills.Azur} · Viride ${G.kills.Viride}`;
+    `Tour <strong>${Math.min(G.round, G.maxRounds)}/${G.maxRounds}</strong> · ` +
+    G.factions.map(f => `<span style="color:${FACTION_META[f].text}">${f} ${G.vp[f]} PV (${G.kills[f]}💀)</span>`).join(" · ");
+
+  const fc = document.getElementById("faction-ctrl");
+  fc.innerHTML = G.factions.map(f =>
+    `<span class="fac-pill" data-fac="${f}"><span class="dot" style="background:${FACTION_META[f].color}"></span>${f} : <strong>${G.isAI[f] ? "IA" : "Humain"}</strong></span>`
+  ).join("");
+  fc.querySelectorAll(".fac-pill").forEach(el => {
+    el.onclick = () => {
+      const f = el.dataset.fac;
+      G.isAI[f] = !G.isAI[f];
+      renderAll();
+      maybeTriggerAI();
+    };
+  });
 
   const rg = document.getElementById("roster-grid");
   rg.innerHTML = G.units.map(u => {
     const cls = [!u.alive ? "dead" : "", u.acted ? "acted" : "", u.id === G.selectedId ? "sel" : ""].join(" ");
     return `<div class="u-chip ${cls}" data-id="${u.id}">
-      <span style="display:flex;align-items:center;gap:5px;overflow:hidden;"><span class="dot" style="background:${u.color}"></span><span style="truncate">${u.name}</span></span>
+      <span style="display:flex;align-items:center;gap:4px;overflow:hidden;"><span class="dot" style="background:${u.color}"></span><span>${u.name}</span></span>
       <span>${u.alive ? `${u.hp}/${u.w}` : "💀"}</span>
     </div>`;
   }).join("");
-  rg.querySelectorAll(".u-chip").forEach(el => {
-    el.onclick = () => selectUnitById(el.dataset.id);
-  });
+  rg.querySelectorAll(".u-chip").forEach(el => { el.onclick = () => selectUnitById(el.dataset.id); });
 
-  document.getElementById("log-box").innerHTML = G.logs.map(l => `<div class="log-line ${l.cls}">${l.msg}</div>`).join("");
+  document.getElementById("log-box").innerHTML = G.logs.map(l => {
+    const col = l.faction === "sys" ? "#e0ae53" : (FACTION_META[l.faction]?.color || "#555");
+    return `<div class="log-line" style="border-left-color:${col}">${l.msg}</div>`;
+  }).join("");
   drawBoard();
 }
 
 function selectUnitById(id) {
-  if (G.over || (G.mode === "ai" && G.turnFaction === "Viride")) return;
+  const fac = currentFaction();
+  if (G.over || G.isAI[fac]) return;
   const u = G.units.find(x => x.id === id && x.alive);
   if (!u) return;
   const sel = activeUnit();
-  // Si on vise un ennemi en mode tir/assaut
   if (sel && u.faction !== sel.faction && (G.action === "shoot" || G.action === "melee")) {
     tryAttack(sel, u);
     return;
   }
-  // Sinon sélectionne un combattant prêt de son camp
-  if (u.faction === G.turnFaction && !u.acted) {
+  if (u.faction === fac && !u.acted) {
     G.selectedId = u.id;
     G.action = !u.moved ? "move" : !u.fought ? "shoot" : null;
-    toast(`${u.name} sélectionné (${u.apLeft} PA) — choisissez une action ou touchez la table.`);
+    toast(`${u.name} (${u.apLeft} PA) — touchez la table pour agir.`);
     renderAll();
-  } else if (u.faction !== G.turnFaction && sel && !sel.fought && sel.apLeft > 0) {
+  } else if (u.faction !== fac && sel && !sel.fought && sel.apLeft > 0) {
     G.action = dist(sel, u) <= 2.5 ? "melee" : "shoot";
     tryAttack(sel, u);
   }
@@ -776,23 +935,20 @@ function tryAttack(att, def) {
     resolveAttack(att, def, true);
   } else {
     if (d > att.rng) { toast(`Hors de portée (${d.toFixed(1)}" > ${att.rng}").`); return; }
-    if (!hasLoS(att, def)) { toast(`Ligne de vue bloquée par une ruine haute !`); return; }
+    if (!hasLoS(att, def)) { toast("Ligne de vue bloquée par une ruine haute !"); return; }
     resolveAttack(att, def, false);
   }
-  att.fought = true;
-  att.apLeft--;
-  G.action = null;
+  att.fought = true; att.apLeft--; G.action = null;
   if (att.apLeft <= 0) finishUnitActivation();
   else renderAll();
 }
 
 canvas.addEventListener("pointerdown", e => {
-  if (G.over || (G.mode === "ai" && G.turnFaction === "Viride")) return;
+  const fac = currentFaction();
+  if (G.over || G.isAI[fac]) return;
   const rect = canvas.getBoundingClientRect();
-  const px = e.clientX - rect.left, py = e.clientY - rect.top;
-  const bp = toBoard(px, py);
+  const bp = toBoard(e.clientX - rect.left, e.clientY - rect.top);
 
-  // Vérifier clic sur une unité
   let hit = null, bestD = 1.4;
   for (const u of G.units) {
     if (!u.alive) continue;
@@ -801,19 +957,18 @@ canvas.addEventListener("pointerdown", e => {
   }
   if (hit) { selectUnitById(hit.id); return; }
 
-  // Sinon déplacement si mode move actif
   const sel = activeUnit();
   if (sel && G.action === "move" && !sel.moved && sel.apLeft > 0) {
     const tx = Math.max(0.8, Math.min(BOARD.w - 0.8, bp.x));
     const tz = Math.max(0.8, Math.min(BOARD.h - 0.8, bp.z));
     const d = Math.hypot(tx - sel.x, tz - sel.z);
     if (d > sel.m + 0.05) { toast(`Trop loin (${d.toFixed(1)}" > M ${sel.m}").`); return; }
-    if (pointInTerrain(tx, tz, 0.45) || moveBlocked(sel, tx, tz)) { toast("Chemin ou arrivée bloqué par un décor."); return; }
+    if (pointInTerrain(tx, tz, 0.45) || moveBlocked(sel, tx, tz)) { toast("Chemin bloqué par un décor."); return; }
     sel.x = tx; sel.z = tz; sel.moved = true; sel.apLeft--;
-    addLog(sel.faction === "Azur" ? "az" : "vi", `🏃 ${sel.name} se déplace de ${d.toFixed(1)}" → (${tx.toFixed(1)}", ${tz.toFixed(1)}").`);
+    addLog(sel.faction, `🏃 ${sel.name} avance de ${d.toFixed(1)}" → (${tx.toFixed(1)}", ${tz.toFixed(1)}").`);
     G.action = sel.apLeft > 0 ? "shoot" : null;
     if (sel.apLeft <= 0) finishUnitActivation();
-    else { toast(`${sel.name} déplacé (${sel.apLeft} PA restant) — tirez ou terminez.`); renderAll(); }
+    else { toast(`${sel.name} déplacé (${sel.apLeft} PA restant).`); renderAll(); }
   }
 });
 
@@ -824,13 +979,14 @@ document.getElementById("act-guard").onclick = () => {
   const sel = activeUnit();
   if (!sel) return;
   sel.guard = true;
-  addLog(sel.faction === "Azur" ? "az" : "vi", `🛡️ ${sel.name} se met à couvert (+1 svg).`);
+  addLog(sel.faction, `🛡️ ${sel.name} se met à couvert (+1 svg).`);
   finishUnitActivation();
 };
 document.getElementById("act-done").onclick = () => finishUnitActivation();
 document.getElementById("btn-rules").onclick = () => document.getElementById("rules-modal").classList.add("open");
 document.getElementById("btn-drawer").onclick = () => document.getElementById("side-drawer").classList.toggle("drawer-open");
 document.getElementById("btn-reset").onclick = () => resetGame();
+document.getElementById("players-sel").onchange = () => resetGame();
 document.getElementById("mode-sel").onchange = () => resetGame();
 function closeModal(id) { document.getElementById(id).classList.remove("open"); }
 
