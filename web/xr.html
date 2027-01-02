@@ -32,6 +32,7 @@
 import * as THREE from "./vendor/three/three.module.min.js";
 import { OrbitControls } from "./vendor/three/OrbitControls.js";
 import { GLTFLoader } from "./vendor/three/GLTFLoader.js";
+import * as SkeletonUtils from "./vendor/three/SkeletonUtils.js";
 
 const statusEl = document.getElementById("xr-status");
 const btnsEl = document.getElementById("xr-buttons");
@@ -137,11 +138,16 @@ async function boot() {
     const tpl = u.faction === "Azur" ? glb.azur : glb.viride;
     const h = (u.archetype === "leader" ? 2.4 : 2.0) * INCH;
     if (tpl) {
-      const m = tpl.clone(true);
+      const m = SkeletonUtils.clone(tpl);
       m.scale.setScalar(h / tpl.userData.h);
       m.position.y = 0.16 * INCH;
       const tint = new THREE.Color(u.color);
-      m.traverse(c => { if (c.isMesh && c.material) { c.material = c.material.clone(); c.material.color?.lerp(tint, 0.6); } });
+      m.traverse(c => {
+        if (c.isMesh) {
+          c.frustumCulled = false;
+          if (c.material) { c.material = c.material.clone(); c.material.color?.lerp(tint, 0.6); }
+        }
+      });
       g.add(m);
     } else {
       const body = new THREE.Mesh(

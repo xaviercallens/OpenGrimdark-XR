@@ -91,7 +91,7 @@ func _instantiate_cc0_model(key: String, target_h_m: float, tint_col: Color) -> 
 		return null
 	var dup: Node3D = glb_templates[key].duplicate()
 	var bounds := _compute_mesh_aabb(dup)
-	var h := maxf(bounds.size.y, 0.001)
+	var h := maxf(bounds.size.y, 0.0005)
 	var sc := target_h_m / h
 	var wrap := Node3D.new()
 	dup.scale = Vector3(sc, sc, sc)
@@ -99,6 +99,81 @@ func _instantiate_cc0_model(key: String, target_h_m: float, tint_col: Color) -> 
 	_tint_meshes(dup, tint_col)
 	wrap.add_child(dup)
 	return wrap
+
+
+func _build_sculpted_grimdark_mini(u: Dictionary, s: float, base_col: Color) -> Node3D:
+	var fig := Node3D.new()
+	var fac := String(u.get("faction", "Azur"))
+	var is_boss := String(u.get("archetype", "")) == "leader"
+	var sc := (1.18 if is_boss else 1.0) * s
+	var armor_mat := StandardMaterial3D.new()
+	armor_mat.albedo_color = base_col.lightened(0.10)
+	armor_mat.metallic = 0.45
+	armor_mat.roughness = 0.40
+	var gold_mat := StandardMaterial3D.new()
+	gold_mat.albedo_color = Color(0.88, 0.69, 0.30)
+	gold_mat.metallic = 0.80
+	gold_mat.roughness = 0.28
+	var dark_mat := StandardMaterial3D.new()
+	dark_mat.albedo_color = Color(0.14, 0.16, 0.20)
+	dark_mat.metallic = 0.60
+	dark_mat.roughness = 0.45
+
+	# Jambes + torse cuirassé + épaulières + casque + arme
+	for sx in [-0.18, 0.18]:
+		var leg := MeshInstance3D.new()
+		var lm := CylinderMesh.new()
+		lm.top_radius = 0.11 * sc
+		lm.bottom_radius = 0.13 * sc
+		lm.height = 0.60 * sc
+		leg.mesh = lm
+		leg.material_override = armor_mat
+		leg.position = Vector3(sx * sc, 0.30 * sc, 0.0)
+		fig.add_child(leg)
+
+	var torso := MeshInstance3D.new()
+	var tm := BoxMesh.new()
+	tm.size = Vector3(0.60 * sc, 0.56 * sc, 0.40 * sc)
+	torso.mesh = tm
+	torso.material_override = armor_mat
+	torso.position = Vector3(0.0, 0.94 * sc, 0.0)
+	fig.add_child(torso)
+
+	for sx in [-0.40, 0.40]:
+		var pauldron := MeshInstance3D.new()
+		var pm := SphereMesh.new()
+		pm.radius = 0.23 * sc
+		pm.height = 0.46 * sc
+		pauldron.mesh = pm
+		pauldron.material_override = armor_mat
+		pauldron.position = Vector3(sx * sc, 1.12 * sc, 0.0)
+		fig.add_child(pauldron)
+
+	var head := MeshInstance3D.new()
+	var hm := SphereMesh.new()
+	hm.radius = 0.19 * sc
+	hm.height = 0.38 * sc
+	head.mesh = hm
+	head.material_override = gold_mat if is_boss else armor_mat
+	head.position = Vector3(0.0, 1.44 * sc, 0.03 * sc)
+	fig.add_child(head)
+
+	var pack := MeshInstance3D.new()
+	var pkm := BoxMesh.new()
+	pkm.size = Vector3(0.48 * sc, 0.46 * sc, 0.24 * sc)
+	pack.mesh = pkm
+	pack.material_override = dark_mat
+	pack.position = Vector3(0.0, 1.04 * sc, -0.28 * sc)
+	fig.add_child(pack)
+
+	var gun := MeshInstance3D.new()
+	var gm := BoxMesh.new()
+	gm.size = Vector3(0.16 * sc, 0.20 * sc, 0.80 * sc)
+	gun.mesh = gm
+	gun.material_override = gold_mat if fac == "Viride" else dark_mat
+	gun.position = Vector3(0.24 * sc, 0.94 * sc, 0.44 * sc)
+	fig.add_child(gun)
+	return fig
 
 
 func _exit_tree() -> void:
@@ -112,17 +187,21 @@ func _exit_tree() -> void:
 func _compute_mesh_aabb(node: Node) -> AABB:
 	var has_box := false
 	var total := AABB()
-	var stack: Array[Node] = [node]
+	var stack: Array = [[node, Transform3D.IDENTITY]]
 	while stack.size() > 0:
-		var cur: Node = stack.pop_back()
+		var item: Array = stack.pop_back()
+		var cur: Node = item[0]
+		var xf: Transform3D = item[1]
+		if cur is Node3D:
+			xf = xf * (cur as Node3D).transform
 		if cur is MeshInstance3D:
 			var mi := cur as MeshInstance3D
 			if mi.mesh != null:
-				var b: AABB = mi.mesh.get_aabb()
+				var b: AABB = xf * mi.mesh.get_aabb()
 				total = b if not has_box else total.merge(b)
 				has_box = true
 		for c in cur.get_children():
-			stack.append(c)
+			stack.append([c, xf])
 	return total if has_box else AABB(Vector3(-0.5, 0.0, -0.5), Vector3(1.0, 1.0, 1.0))
 
 
@@ -474,25 +553,10 @@ func _build_tabletop() -> void:
 		holder.add_child(base_inst)
 
 		var arch := String(u.get("archetype", "infantry"))
-		var fac_key := String(u.get("faction", "Azur"))
 		var bh := (2.4 if arch == "leader" else 3.2 if arch == "walker" else 1.9) * s
-		var model_key := fac_key if glb_templates.has(fac_key) else "Azur"
-		var glb_inst := _instantiate_cc0_model(model_key, bh, base_mat.albedo_color.lightened(0.14))
-		if glb_inst != null:
-			glb_inst.position = Vector3(0, 0.16 * s, 0)
-			holder.add_child(glb_inst)
-		else:
-			var body := MeshInstance3D.new()
-			var body_mesh := BoxMesh.new()
-			body_mesh.size = Vector3(0.95 * s, bh, 0.95 * s)
-			body.position = Vector3(0, bh * 0.5 + 0.16 * s, 0)
-			body.mesh = body_mesh
-			var body_mat := StandardMaterial3D.new()
-			body_mat.albedo_color = base_mat.albedo_color.lightened(0.14)
-			body_mat.metallic = 0.35
-			body_mat.roughness = 0.50
-			body.material_override = body_mat
-			holder.add_child(body)
+		var mini_fig := _build_sculpted_grimdark_mini(u, s, base_mat.albedo_color)
+		mini_fig.position = Vector3(0, 0.16 * s, 0)
+		holder.add_child(mini_fig)
 
 		var hit_body := StaticBody3D.new()
 		hit_body.set_meta("unit_id", uid)
