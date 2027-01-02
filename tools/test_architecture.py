@@ -141,9 +141,9 @@ class ArchitectureTests(unittest.TestCase):
         for fac in ("Azur", "Viride", "Carapace", "Acier"):
             self.assertIn(fac, p2d, f"Missing 2-4 player faction {fac} in web/play2d.html")
             self.assertIn(fac, p3d, f"Missing 2-4 player faction {fac} in web/play3d.html")
-        for marker in ("buildBoardTexture", "RL_POLICY", "4p_2h_2ai_coop", "triggerOverwatchOnMove", "testMoralBattleshock", "mathhammerPreview"):
+        for marker in ("buildBoardTexture", "RL_POLICY", "4p_2h_2ai_coop", "triggerOverwatchOnMove", "testMoralBattleshock", "mathhammerPreview", "factionIconSVG"):
             self.assertIn(marker, p2d, f"Missing expected feature {marker} in web/play2d.html")
-        for marker in ("GLTFLoader", "OrbitControls", "RL_POLICY", "4p_2h_2ai_coop", "azur_trooper.glb", "immersive-ar"):
+        for marker in ("GLTFLoader", "OrbitControls", "SkeletonUtils", "buildGrimdarkMiniature3D", "RL_POLICY", "4p_2h_2ai_coop", "azur_trooper.glb", "immersive-ar"):
             self.assertIn(marker, p3d, f"Missing expected 3D feature {marker} in web/play3d.html")
         # Validate vendored Three.js MIT & CC0 GLB asset manifest + SHA-256
         import hashlib
