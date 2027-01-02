@@ -109,6 +109,33 @@ def run_qa(base_url: str, out_dir: pathlib.Path) -> int:
         page.goto(f"{base_url}/web/xr.html", wait_until="networkidle", timeout=30000)
         time.sleep(0.8)
 
+        # 6. Mobile iPhone (390x844) HTTP Three.js WebGL
+        mob_ctx = browser.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True, device_scale_factor=2)
+        mob_page = mob_ctx.new_page()
+        mob_page.on("console", lambda msg: console_errors.append(f"[mob] {msg.text}") if msg.type == "error" else None)
+        mob_page.on("pageerror", lambda err: page_errors.append(f"[mob] {err}"))
+        mob_page.goto(f"{base_url}/web/play3d.html?preset=2p_1h_1ai&style=grimdark", wait_until="networkidle", timeout=30000)
+        mob_page.wait_for_function("() => window.__QA_READY__ === true", timeout=20000)
+        time.sleep(0.8)
+        info_mob = mob_page.evaluate("() => window.__QA_INFO__()")
+        print("[QA Mobile iPhone 3D WebGL]", info_mob)
+        assert info_mob["visibleUnits"] == 14, f"Expected 14 visible units on mobile 2p, got {info_mob}"
+        mob_page.screenshot(path=str(out_dir / "qa_mobile_3d_webgl.png"))
+
+        # 7. Mobile iPhone (390x844) Aperçu HTML isolé (nouvelle page about:blank + set_content — reproduit l'aperçu mobile Antigravity !)
+        raw_html = (pathlib.Path(__file__).resolve().parent.parent / "web" / "play3d.html").read_text(encoding="utf-8")
+        srcdoc_page = mob_ctx.new_page()
+        srcdoc_page.on("pageerror", lambda err: page_errors.append(f"[srcdoc] {err}"))
+        srcdoc_page.set_content(raw_html, wait_until="domcontentloaded")
+        srcdoc_page.wait_for_function("() => window.__QA_READY__ === true", timeout=10000)
+        time.sleep(0.6)
+        info_srcdoc = srcdoc_page.evaluate("() => window.__QA_INFO__()")
+        print("[QA Mobile iPhone 3D srcdoc Preview]", info_srcdoc)
+        assert info_srcdoc["engine"] == "embedded_3d_canvas", f"Expected embedded 3D fallback in srcdoc, got {info_srcdoc}"
+        assert info_srcdoc["visibleUnits"] == 14, f"Expected 14 visible units in mobile srcdoc Preview, got {info_srcdoc}"
+        srcdoc_page.screenshot(path=str(out_dir / "qa_mobile_3d_srcdoc_preview.png"))
+        mob_ctx.close()
+
         browser.close()
 
     print(f"[QA SUMMARY] console_errors={len(console_errors)} page_errors={len(page_errors)} http_failures={len(http_failures)}")
