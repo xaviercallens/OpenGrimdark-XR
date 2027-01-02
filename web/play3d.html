@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>OpenGrimdark 3D — Forge Rouge (Three.js MIT · Modèles CC0 Quaternius · IA RL+MCTS · WebXR Quest 3S)</title>
+<title>OpenGrimdark 3D — Forge Rouge (Mobile & Desktop · Three.js MIT + Moteur 3D Autonome · IA RL+MCTS)</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='11' fill='%23142d8a' stroke='%23e0ae53' stroke-width='2'/%3E%3Cpath d='M7 11h10v3H7z' fill='%23ff3b30'/%3E%3C/svg%3E" />
 <style>
   :root {
@@ -31,12 +31,13 @@
     grid-area: top; display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap;
     background: var(--panel); border-bottom: 1px solid var(--border); padding: 6px 10px; z-index: 15;
   }
-  .brand { font-weight: 800; letter-spacing: 0.03em; color: var(--gold); font-size: 13px; display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+  .brand { font-weight: 800; letter-spacing: 0.03em; color: var(--gold); font-size: 13px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
   .score-pill {
-    display: flex; align-items: center; gap: 6px; flex-wrap: wrap; background: #0e1118; border: 1px solid var(--border);
-    border-radius: 99px; padding: 3px 10px; font-size: 11px; font-weight: 700;
+    display: flex; align-items: center; gap: 5px; flex-wrap: wrap; background: #0e1118; border: 1px solid var(--border);
+    border-radius: 99px; padding: 3px 9px; font-size: 11px; font-weight: 700;
   }
   .top-btns { display: flex; gap: 5px; flex-wrap: wrap; align-items: center; }
+  .desktop-cfg { display: flex; gap: 5px; flex-wrap: wrap; align-items: center; }
   button, select {
     background: var(--panel2); color: var(--text); border: 1px solid var(--border);
     border-radius: 8px; padding: 5px 8px; font-size: 11.5px; font-weight: 600; cursor: pointer; touch-action: manipulation;
@@ -48,38 +49,39 @@
   button:disabled { opacity: 0.4; cursor: not-allowed; }
 
   #stage-wrap {
-    grid-area: stage; position: relative; overflow: hidden;
-    background: radial-gradient(circle at 50% 40%, #241614, #090a0f 85%);
+    grid-area: stage; position: relative; overflow: hidden; min-height: 240px;
+    background: radial-gradient(circle at 50% 42%, #2b1714, #090a0f 86%);
   }
   #stage-wrap canvas { display: block; width: 100%; height: 100%; touch-action: none; }
   #toast {
-    position: absolute; top: 9px; left: 50%; transform: translateX(-50%);
+    position: absolute; top: 8px; left: 50%; transform: translateX(-50%);
     background: rgba(12, 14, 21, 0.92); border: 1px solid var(--gold); color: #fff;
-    padding: 5px 12px; border-radius: 99px; font-size: 11.5px; pointer-events: none;
+    padding: 4px 11px; border-radius: 99px; font-size: 11px; pointer-events: none;
     max-width: 94%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; z-index: 8;
   }
   #hover-tip {
-    position: absolute; bottom: 10px; left: 50%; transform: translateX(-50%);
+    position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%);
     background: rgba(12, 17, 26, 0.94); border: 1px solid var(--cyan); color: #dff7ff;
-    padding: 5px 12px; border-radius: 8px; font-size: 11px; pointer-events: none;
+    padding: 4px 10px; border-radius: 8px; font-size: 10.5px; pointer-events: none;
     display: none; max-width: 94%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; z-index: 8;
   }
   #cam-bar {
-    position: absolute; top: 44px; left: 10px; display: flex; flex-direction: column; gap: 5px; z-index: 8;
+    position: absolute; top: 38px; left: 8px; display: flex; flex-direction: column; gap: 4px; z-index: 8;
   }
-  #cam-bar button { padding: 4px 8px; font-size: 11px; background: rgba(20, 23, 32, 0.88); }
+  #cam-bar button { padding: 4px 7px; font-size: 10.5px; background: rgba(20, 23, 32, 0.86); }
   #asset-badge {
-    position: absolute; bottom: 10px; left: 10px; z-index: 8;
-    background: rgba(14, 17, 24, 0.86); border: 1px solid var(--border); border-radius: 7px;
-    padding: 4px 8px; font-size: 10.5px; color: #b7c2d8; pointer-events: none;
+    position: absolute; bottom: 8px; left: 8px; z-index: 8;
+    background: rgba(14, 17, 24, 0.84); border: 1px solid var(--border); border-radius: 7px;
+    padding: 3px 7px; font-size: 10px; color: #b7c2d8; pointer-events: none; max-width: 92%;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
 
   #action-bar {
     grid-area: bar; background: var(--panel); border-top: 1px solid var(--border);
-    padding: 7px 10px; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    padding: 6px 9px; display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap;
   }
-  .act-group { display: flex; gap: 5px; flex-wrap: wrap; }
-  .sel-brief { font-size: 11.5px; color: var(--muted); }
+  .act-group { display: flex; gap: 4px; flex-wrap: wrap; }
+  .sel-brief { font-size: 11px; color: var(--muted); }
   .sel-brief strong { color: #fff; }
 
   aside {
@@ -88,6 +90,8 @@
   }
   .card { background: #10131c; border: 1px solid var(--border); border-radius: 10px; padding: 8px 9px; font-size: 11.5px; line-height: 1.45; }
   .card h2 { font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin-bottom: 5px; }
+  .mobile-cfg-card { display: none; }
+  .mobile-cfg-card select { width: 100%; margin-bottom: 5px; }
   .faction-ctrl { display: flex; flex-direction: column; gap: 4px; margin-top: 5px; }
   .fac-row {
     display: flex; align-items: center; justify-content: space-between; gap: 6px;
@@ -134,12 +138,16 @@
       grid-template-rows: auto 1fr auto;
       grid-template-areas: "top" "stage" "bar";
     }
+    header { padding: 5px 8px; gap: 4px; }
+    .desktop-cfg { display: none; }
+    .mobile-cfg-card { display: block; }
     aside {
-      position: fixed; right: 0; top: 48px; bottom: 0; width: min(94vw, 370px); z-index: 45;
+      position: fixed; right: 0; top: 44px; bottom: 0; width: min(94vw, 370px); z-index: 45;
       transform: translateX(102%); transition: transform 0.2s ease; box-shadow: -8px 0 24px rgba(0,0,0,0.65);
     }
     aside.drawer-open { transform: translateX(0); }
     #btn-drawer { display: inline-block; }
+    #cam-bar { flex-direction: row; top: 36px; left: 8px; }
   }
   @media (min-width: 961px) { #btn-drawer { display: none; } }
 </style>
@@ -148,47 +156,49 @@
 <div id="app">
   <header>
     <div class="brand">
-      <span>🎲 OPENGRIMDARK 3D</span>
+      <span>🎲 3D</span>
       <span class="score-pill" id="score-pill"></span>
     </div>
     <div class="top-btns">
-      <select id="preset-sel" title="Configuration joueurs / IA / alliances">
-        <option value="2p_1h_1ai" selected>2J : 1 Humain vs 1 IA</option>
-        <option value="2p_2h">2J : 2 Humains (Hot-Seat)</option>
-        <option value="3p_1h_2ai">3J : 1 Humain vs 2 IA</option>
-        <option value="3p_2h_1ai">3J : 2 Humains vs 1 IA</option>
-        <option value="3p_3h">3J : 3 Humains</option>
-        <option value="4p_1h_3ai">4J : 1 Humain vs 3 IA</option>
-        <option value="4p_2h_2ai_ffa">4J : 2 Humains vs 2 IA (FFA)</option>
-        <option value="4p_2h_2ai_coop">4J : 2 Humains Alliés vs 2 IA (Co-op 2v2)</option>
-        <option value="4p_4h">4J : 4 Humains</option>
-      </select>
-      <select id="brain-sel" title="Moteur IA">
-        <option value="hybrid_adaptive" selected>🧠 IA RL Bomber-Prout + MCTS</option>
-        <option value="mcts">♟️ IA MCTS Tactique</option>
-        <option value="rl_only">🤖 IA RL Pure</option>
-        <option value="heuristic">⚡ IA Heuristique</option>
-      </select>
-      <select id="style-sel" title="Style des personnages 3D">
-        <option value="grimdark" selected>⚔️ Figurines Grimdark 3D</option>
-        <option value="glb">🤖 Quaternius CC0 GLB (Animés)</option>
-      </select>
-      <button id="btn-xr" class="xr-accent" title="Lancer en Réalité Mixte / VR sur Meta Quest 3S">🥽 Quest 3S MR/VR</button>
-      <button id="btn-licenses">⚖️ Licences CC0/MIT</button>
-      <button id="btn-drawer">📋 Équipes</button>
+      <div class="desktop-cfg" id="desktop-cfg">
+        <select id="preset-sel" title="Configuration joueurs / IA / alliances">
+          <option value="2p_1h_1ai" selected>2J : 1 Humain vs 1 IA</option>
+          <option value="2p_2h">2J : 2 Humains (Hot-Seat)</option>
+          <option value="3p_1h_2ai">3J : 1 Humain vs 2 IA</option>
+          <option value="3p_2h_1ai">3J : 2 Humains vs 1 IA</option>
+          <option value="3p_3h">3J : 3 Humains</option>
+          <option value="4p_1h_3ai">4J : 1 Humain vs 3 IA</option>
+          <option value="4p_2h_2ai_ffa">4J : 2 Humains vs 2 IA (FFA)</option>
+          <option value="4p_2h_2ai_coop">4J : 2 Humains Alliés vs 2 IA (Co-op 2v2)</option>
+          <option value="4p_4h">4J : 4 Humains</option>
+        </select>
+        <select id="brain-sel" title="Moteur IA">
+          <option value="hybrid_adaptive" selected>🧠 IA RL Bomber-Prout + MCTS</option>
+          <option value="mcts">♟️ IA MCTS Tactique</option>
+          <option value="rl_only">🤖 IA RL Pure</option>
+          <option value="heuristic">⚡ IA Heuristique</option>
+        </select>
+        <select id="style-sel" title="Style des personnages 3D">
+          <option value="grimdark" selected>⚔️ Figurines Grimdark 3D</option>
+          <option value="glb">🤖 Quaternius CC0 GLB (Animés)</option>
+        </select>
+        <button id="btn-xr" class="xr-accent" title="Lancer en Réalité Mixte / VR sur Meta Quest 3S">🥽 Quest 3S MR/VR</button>
+        <button id="btn-licenses">⚖️ Licences</button>
+      </div>
+      <button id="btn-drawer" class="primary">⚙️ Équipes & Options</button>
       <button onclick="location.href='play2d.html'">2D</button>
       <button id="btn-reset" title="Nouvelle partie">↻</button>
     </div>
   </header>
 
   <div id="stage-wrap">
-    <div id="toast">Chargement du moteur 3D Three.js (MIT) et des modèles Quaternius CC0…</div>
+    <div id="toast">Initialisation du champ de bataille 3D…</div>
     <div id="cam-bar">
-      <button id="cam-iso">🎥 Tactique 3D</button>
-      <button id="cam-top">🗺️ Vue Dessus</button>
-      <button id="cam-pov">👁️ Vue Figurine</button>
+      <button id="cam-iso">🎥 3D</button>
+      <button id="cam-top">🗺️ Dessus</button>
+      <button id="cam-pov">👁️ Figurine</button>
     </div>
-    <div id="asset-badge">Moteur : Three.js r172 (MIT) · Modèles : Quaternius GLB (CC0 1.0)</div>
+    <div id="asset-badge">Moteur 3D OpenGrimdark (MIT / CC0)</div>
     <div id="hover-tip"></div>
   </div>
 
@@ -198,12 +208,16 @@
       <button id="act-move">🏃 Bouger</button>
       <button id="act-shoot">🎯 Tirer</button>
       <button id="act-melee">⚔️ Assaut</button>
-      <button id="act-guard">🛡️ Garde + Overwatch 6+</button>
+      <button id="act-guard">🛡️ Overwatch 6+</button>
       <button id="act-done" class="primary">✓ Finir</button>
     </div>
   </div>
 
   <aside id="side-drawer">
+    <div class="card mobile-cfg-card" id="mobile-cfg">
+      <h2>Options 3D (Joueurs · IA · Figurines)</h2>
+      <div id="mobile-cfg-slot"></div>
+    </div>
     <div class="card">
       <h2>Tour, Alliances & Contrôle Humain / IA</h2>
       <div id="turn-info"></div>
@@ -228,25 +242,19 @@
 <div class="modal-bg" id="lic-modal">
   <div class="modal">
     <h2>⚖️ Moteurs 3D, Artefacts Open Source & Droits d'Utilisation</h2>
-    <p style="color:var(--muted); margin-bottom:8px;">Cette édition 3D fonctionne <strong>100 % hors ligne / LAN</strong> (zéro CDN externe) avec des licences <strong>MIT</strong>, <strong>Apache-2.0</strong> et <strong>CC0 1.0 (Domaine public)</strong> autorisant librement l'usage personnel et commercial.</p>
-    <h3>1. Moteurs 3D & XR open source</h3>
+    <p style="color:var(--muted); margin-bottom:8px;">Cette édition 3D fonctionne <strong>100 % hors ligne / LAN et même en aperçu mobile isolé</strong> (zéro CDN externe) avec des licences <strong>MIT</strong>, <strong>Apache-2.0</strong> et <strong>CC0 1.0 (Domaine public)</strong>.</p>
+    <h3>1. Double moteur 3D adaptatif</h3>
     <ul>
-      <li><strong>Three.js r172 (Licence MIT) :</strong> embarqué dans <code>web/vendor/three/</code> (WebGL PBR + ombres douces + <code>OrbitControls</code> + <code>GLTFLoader</code> + <strong>WebXR Meta Quest 3S</strong>).</li>
-      <li><strong>Godot 4.7.1-stable + OpenXR (Licence MIT) :</strong> projet natif dans <code>godot_xr/</code> avec <code>godot-xr-tools</code> et <code>godot_openxr_vendors</code> v5.2.1 (Passthrough MR & Hand Tracking).</li>
+      <li><strong>Three.js r172 WebGL + WebXR (MIT) :</strong> embarqué dans <code>web/vendor/three/</code> (<code>GLTFLoader</code>, <code>OrbitControls</code>, <code>SkeletonUtils</code>) avec ombres douces PBR, figurines sculptées Grimdark et modèles animés Quaternius CC0.</li>
+      <li><strong>Moteur 3D Perspective Autonome intégré (MIT) :</strong> démarre instantanément (&lt; 50 ms) en secours si le navigateur mobile ouvre la page en <em>Aperçu isolé (srcdoc/file)</em> ou sans WebGL — avec caméra 3D tactile, ruines 3D, figurines sculptées 3D et 100 % des règles IA RL+MCTS !</li>
+      <li><strong>Godot 4.7.1-stable + OpenXR (MIT) :</strong> projet natif <code>godot_xr/</code> pour PCVR RTX 2070 et Meta Quest 3S.</li>
     </ul>
     <h3>2. Artefacts 3D GLB (Quaternius — CC0 1.0 Domaine public)</h3>
     <ul>
-      <li><code>azur_trooper.glb</code> (<em>Cyberpunk Pack</em>) · <code>viride_brute.glb</code> (<em>Cyberpunk Pack</em>) · <code>carapace_bio.glb</code> (<em>Easy Enemies Pack</em>) · <code>acier_heavy.glb</code> (<em>Cyberpunk Pack</em>).</li>
-      <li><code>ruin_wall.glb</code>, <code>fan_vent.glb</code>, <code>objective_pad.glb</code> (<em>Modular Sci-Fi Pack</em>) — empreintes SHA-256 vérifiées dans <code>data/assets_manifest.json</code>.</li>
-    </ul>
-    <h3>3. Commandes 3D</h3>
-    <ul>
-      <li><strong>Souris / Tactile :</strong> glisser gauche = orbite, glisser droit / 2 doigts = déplacer, molette / pincer = zoom.</li>
-      <li><strong>Jouer :</strong> cliquez une figurine prête (halo doré), puis cliquez sur le tapis martien dans le cercle vert pour avancer, ou cliquez un ennemi pour tirer / lancer un assaut.</li>
-      <li><strong>Règles actives :</strong> 2 PA/figurine, <strong>Overwatch 6+</strong> (anneau cyan), <strong>Moral / Ébranlement 2D6</strong> à 1 PV, prévisualisation Mathhammer au survol, Co-op 2v2 et IA Hybride RL Bomber-Prout + MCTS.</li>
+      <li><code>azur_trooper.glb</code>, <code>viride_brute.glb</code>, <code>carapace_bio.glb</code>, <code>acier_heavy.glb</code>, <code>ruin_wall.glb</code>, <code>fan_vent.glb</code>, <code>objective_pad.glb</code> (empreintes SHA-256 dans <code>data/assets_manifest.json</code>).</li>
     </ul>
     <div style="margin-top:12px; text-align:right;">
-      <button class="primary" onclick="closeModal('lic-modal')">Fermer — Retour à la bataille 3D</button>
+      <button class="primary" onclick="closeModal('lic-modal')">Fermer — Jouer en 3D</button>
     </div>
   </div>
 </div>
@@ -260,12 +268,26 @@
   </div>
 </div>
 
-<script type="module">
-import * as THREE from "./vendor/three/three.module.min.js";
-import { OrbitControls } from "./vendor/three/OrbitControls.js";
-import { GLTFLoader } from "./vendor/three/GLTFLoader.js";
-import * as SkeletonUtils from "./vendor/three/SkeletonUtils.js";
+<script>
+// Déplace automatiquement les sélecteurs dans le panneau mobile sur petit écran (garde 72%+ de l'écran pour la 3D !)
+(function syncResponsiveControls() {
+  const mq = window.matchMedia("(max-width: 960px)");
+  const dSlot = document.getElementById("desktop-cfg");
+  const mSlot = document.getElementById("mobile-cfg-slot");
+  const ids = ["preset-sel", "brain-sel", "style-sel", "btn-xr", "btn-licenses"];
+  function place() {
+    const target = mq.matches ? mSlot : dSlot;
+    for (const id of ids) {
+      const el = document.getElementById(id);
+      if (el && el.parentElement !== target) target.appendChild(el);
+    }
+  }
+  place();
+  if (mq.addEventListener) mq.addEventListener("change", place);
+  else window.addEventListener("resize", place);
+})();
 
+(async function mainOpenGrimdark3D() {
 const BOARD = {
   w: 30, h: 22,
   walkways: [
@@ -309,7 +331,6 @@ const TERRAIN = [
   { id: "barricade-se-b", kind: "fan_barricade", x: 23.6, z: 19.8, w: 0.5, d: 2.4, h: 2.4, rot: 0.0 }
 ];
 
-// Politique RL entraînée en self-play CPU (240 épisodes — data/rl_policy_forge_rouge.json)
 const RL_POLICY = {
   actions: ["ADVANCE_OBJ", "ADVANCE_FLANK", "SHOOT_BEST", "MELEE_BEST", "GUARD_OVERWATCH"],
   weights: [
@@ -327,7 +348,7 @@ const BROWSER_PROFILE = (() => {
   const cores = navigator.hardwareConcurrency || 4;
   return {
     mobile,
-    label: mobile ? "Mobile 3D Adaptatif" : `Desktop WebGL (${cores} cœurs CPU)`,
+    label: mobile ? "Mobile 3D Adaptatif" : `Desktop 3D (${cores} cœurs CPU)`,
     aiDelayMs: mobile ? 360 : 420
   };
 })();
@@ -386,730 +407,11 @@ const FACTION_ROSTERS = {
 };
 
 // =========================================================================
-// 1. MOTEUR 3D THREE.JS (MIT) + CHARGEMENT DES MODÈLES QUATERNIUS CC0 (.glb)
-// =========================================================================
-const stageWrap = document.getElementById("stage-wrap");
-const scene = new THREE.Scene();
-scene.fog = new THREE.FogExp2(0x130d0c, 0.011);
-
-const camera = new THREE.PerspectiveCamera(48, 1, 0.1, 160);
-camera.position.set(0, 22, 23);
-
-const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, BROWSER_PROFILE.mobile ? 1.5 : 2));
-renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.12;
-renderer.xr.enabled = true;
-stageWrap.appendChild(renderer.domElement);
-
-const controls = new OrbitControls(camera, renderer.domElement);
-controls.enableDamping = true;
-controls.dampingFactor = 0.07;
-controls.maxPolarAngle = Math.PI * 0.48;
-controls.minDistance = 4;
-controls.maxDistance = 52;
-controls.target.set(0, 0.4, 0);
-
-// Éclairage cinématique martien
-scene.add(new THREE.HemisphereLight(0xffdfc2, 0x2a1a1c, 0.85));
-const sun = new THREE.DirectionalLight(0xfff1dc, 2.1);
-sun.position.set(16, 26, 12);
-sun.castShadow = true;
-sun.shadow.mapSize.set(BROWSER_PROFILE.mobile ? 1024 : 2048, BROWSER_PROFILE.mobile ? 1024 : 2048);
-sun.shadow.camera.left = -20; sun.shadow.camera.right = 20;
-sun.shadow.camera.top = 16; sun.shadow.camera.bottom = -16;
-sun.shadow.camera.near = 2; sun.shadow.camera.far = 65;
-sun.shadow.bias = -0.0005;
-scene.add(sun);
-
-const rimLight = new THREE.DirectionalLight(0x6ba6ff, 0.55);
-rimLight.position.set(-18, 12, -16);
-scene.add(rimLight);
-
-// Racine de la table 3D (en pouces pour la vue bureau ; redimensionnable 1:1 en WebXR)
-const tableRoot = new THREE.Group();
-scene.add(tableRoot);
-
-function boardTo3D(bx, bz, by = 0) {
-  return new THREE.Vector3(bx - BOARD.w / 2, by, bz - BOARD.h / 2);
-}
-function worldToBoard(pt) {
-  const lp = tableRoot.worldToLocal(pt.clone());
-  return { x: lp.x + BOARD.w / 2, z: lp.z + BOARD.h / 2 };
-}
-
-// Texture PBR martienne procédurale haute résolution (Albedo + Bump)
-function createMartianTextures() {
-  const tw = 1200, th = 880;
-  const c = document.createElement("canvas"); c.width = tw; c.height = th;
-  const g = c.getContext("2d");
-  const sx = tw / BOARD.w, sy = th / BOARD.h;
-
-  const bg = g.createRadialGradient(tw * 0.5, th * 0.45, 60, tw * 0.5, th * 0.5, tw * 0.72);
-  bg.addColorStop(0, "#b4412a"); bg.addColorStop(0.6, "#953120"); bg.addColorStop(1, "#782417");
-  g.fillStyle = bg; g.fillRect(0, 0, tw, th);
-
-  let seed = 1337;
-  const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
-  for (let i = 0; i < 15000; i++) {
-    const x = rnd() * tw, y = rnd() * th, sz = 1 + rnd() * 2.8, pick = rnd();
-    g.fillStyle = pick < 0.35 ? "rgba(86,22,12,0.45)" : pick < 0.75 ? "rgba(196,82,52,0.34)" : "rgba(232,144,96,0.28)";
-    g.fillRect(x, y, sz, sz * (0.7 + rnd() * 0.6));
-  }
-  for (let i = 0; i < 95; i++) {
-    const x = rnd() * tw, y = rnd() * th, r = 3 + rnd() * 6;
-    g.fillStyle = rnd() < 0.5 ? "#c98b5b" : "#9c6744";
-    g.beginPath(); g.ellipse(x, y, r, r * 0.7, rnd() * 3, 0, Math.PI * 2); g.fill();
-  }
-  for (const sc of BOARD.scorchMarks) {
-    const sg = g.createRadialGradient(sc.x * sx, sc.z * sy, 4, sc.x * sx, sc.z * sy, sc.rx * sx);
-    sg.addColorStop(0, "rgba(26,15,12,0.62)"); sg.addColorStop(1, "rgba(26,15,12,0)");
-    g.fillStyle = sg; g.beginPath(); g.ellipse(sc.x * sx, sc.z * sy, sc.rx * sx, sc.rz * sy, 0, 0, Math.PI * 2); g.fill();
-  }
-  for (const wk of BOARD.walkways) {
-    const x0 = (wk.x - wk.w / 2) * sx, y0 = (wk.z - wk.d / 2) * sy, ww = wk.w * sx, hh = wk.d * sy;
-    g.fillStyle = "rgba(62,46,38,0.86)"; g.fillRect(x0, y0, ww, hh);
-    g.strokeStyle = "rgba(25,16,13,0.9)"; g.lineWidth = 3; g.strokeRect(x0, y0, ww, hh);
-    if (wk.pattern === "cross") {
-      const tile = hh;
-      for (let tx = x0; tx < x0 + ww - tile * 0.4; tx += tile) {
-        g.strokeStyle = "rgba(155,112,78,0.5)"; g.lineWidth = 2; g.strokeRect(tx + 3, y0 + 3, tile - 6, hh - 6);
-        g.beginPath();
-        g.moveTo(tx + 5, y0 + 5); g.lineTo(tx + tile - 5, y0 + hh - 5);
-        g.moveTo(tx + tile - 5, y0 + 5); g.lineTo(tx + 5, y0 + hh - 5);
-        g.stroke();
-      }
-    } else if (wk.pattern === "ribs") {
-      const step = sx * 1.15;
-      for (let tx = x0 + 6; tx < x0 + ww - 6; tx += step) {
-        g.fillStyle = "rgba(96,70,54,0.6)"; g.fillRect(tx, y0 + 8, step * 0.48, hh - 16);
-      }
-    } else {
-      const step = sx * 2.4;
-      g.strokeStyle = "rgba(135,100,72,0.42)"; g.lineWidth = 2;
-      for (let tx = x0 + step; tx < x0 + ww; tx += step) { g.beginPath(); g.moveTo(tx, y0); g.lineTo(tx, y0 + hh); g.stroke(); }
-    }
-  }
-  for (const dr of BOARD.drains) {
-    const cx = dr.x * sx, cy = dr.z * sy, r = dr.r * sx;
-    g.fillStyle = "rgba(44,30,22,0.85)"; g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.fill();
-    g.strokeStyle = "rgba(160,108,72,0.65)"; g.lineWidth = 2; g.stroke();
-  }
-  g.strokeStyle = "rgba(22,8,6,0.55)"; g.lineWidth = 3;
-  g.beginPath(); g.moveTo(tw / 2, 0); g.lineTo(tw / 2, th); g.stroke();
-  g.beginPath(); g.moveTo(0, th / 2); g.lineTo(tw, th / 2); g.stroke();
-
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 4;
-  return tex;
-}
-
-const martianTex = createMartianTextures();
-const groundMesh = new THREE.Mesh(
-  new THREE.BoxGeometry(BOARD.w, 0.5, BOARD.h),
-  new THREE.MeshStandardMaterial({ map: martianTex, roughness: 0.9, metalness: 0.08 })
-);
-groundMesh.position.y = -0.25;
-groundMesh.receiveShadow = true;
-groundMesh.name = "board_ground";
-tableRoot.add(groundMesh);
-
-// Bordure dorée du plateau
-const rimMat = new THREE.MeshStandardMaterial({ color: 0x3b2a1b, metalness: 0.5, roughness: 0.5 });
-const frameGeo = new THREE.BoxGeometry(BOARD.w + 0.6, 0.56, BOARD.h + 0.6);
-const frameMesh = new THREE.Mesh(frameGeo, rimMat);
-frameMesh.position.y = -0.32;
-tableRoot.add(frameMesh);
-
-const terrainGroup = new THREE.Group();
-const objectiveGroup = new THREE.Group();
-const unitsGroup = new THREE.Group();
-const overlayGroup = new THREE.Group();
-const fxGroup = new THREE.Group();
-tableRoot.add(terrainGroup, objectiveGroup, unitsGroup, overlayGroup, fxGroup);
-
-const GLB_CACHE = {};
-const GLB_ANIMS = {};
-const activeMixers = [];
-const MODEL_URLS = {
-  azur:     "../assets/models_cc0/azur_trooper.glb",
-  viride:   "../assets/models_cc0/viride_brute.glb",
-  carapace: "../assets/models_cc0/carapace_bio.glb",
-  acier:    "../assets/models_cc0/acier_heavy.glb",
-  ruin:     "../assets/models_cc0/ruin_wall.glb",
-  fan:      "../assets/models_cc0/fan_vent.glb",
-  obj:      "../assets/models_cc0/objective_pad.glb"
-};
-
-async function loadAllCC0Models() {
-  const loader = new GLTFLoader();
-  let loadedCount = 0;
-  await Promise.all(Object.entries(MODEL_URLS).map(async ([key, url]) => {
-    try {
-      const gltf = await loader.loadAsync(url);
-      const root = gltf.scene;
-      root.updateMatrixWorld(true);
-      const box = new THREE.Box3().setFromObject(root);
-      const size = new THREE.Vector3(); box.getSize(size);
-      const center = new THREE.Vector3(); box.getCenter(center);
-      const maxH = Math.max(size.y, 0.0005);
-      GLB_CACHE[key] = {
-        scene: root,
-        minY: box.min.y,
-        centerX: center.x,
-        centerZ: center.z,
-        normH: maxH,
-        normW: Math.max(size.x, 0.0005),
-        normD: Math.max(size.z, 0.0005)
-      };
-      GLB_ANIMS[key] = gltf.animations || [];
-      loadedCount++;
-    } catch (e) {
-      GLB_CACHE[key] = null;
-      GLB_ANIMS[key] = [];
-    }
-  }));
-  document.getElementById("asset-badge").textContent =
-    `Moteur : Three.js r172 (MIT) · Figurines 3D Grimdark + Quaternius CC0 (${loadedCount}/${Object.keys(MODEL_URLS).length})`;
-}
-
-function cloneTintedModel(key, tintHex, targetHeight, targetWidth = null, targetDepth = null, enableAnim = false) {
-  const tpl = GLB_CACHE[key];
-  if (!tpl) return null;
-  // SkeletonUtils.clone préserve intégralement les armatures SkinnedMesh (corrige les personnages invisibles !)
-  const clonedScene = SkeletonUtils.clone(tpl.scene);
-  const wrap = new THREE.Group();
-  const inner = new THREE.Group();
-  clonedScene.position.set(-tpl.centerX, -tpl.minY, -tpl.centerZ);
-  inner.add(clonedScene);
-  if (targetWidth && targetDepth) {
-    inner.scale.set(targetWidth / tpl.normW, targetHeight / tpl.normH, targetDepth / tpl.normD);
-  } else {
-    inner.scale.setScalar(targetHeight / tpl.normH);
-  }
-  wrap.add(inner);
-
-  const tint = tintHex != null ? new THREE.Color(tintHex) : null;
-  clonedScene.traverse(child => {
-    if (child.isMesh) {
-      child.castShadow = true;
-      child.receiveShadow = true;
-      child.frustumCulled = false; // Indispensable pour les SkinnedMesh à petite échelle FBX/Blender
-      if (child.material) {
-        const mats = Array.isArray(child.material) ? child.material : [child.material];
-        const cloned = mats.map(orig => {
-          const m = orig.clone();
-          if (tint && m.color) m.color.lerp(tint, 0.58);
-          m.roughness = Math.min(0.82, m.roughness ?? 0.52);
-          m.metalness = Math.max(0.24, m.metalness ?? 0.25);
-          return m;
-        });
-        child.material = Array.isArray(child.material) ? cloned : cloned[0];
-      }
-    }
-  });
-
-  if (enableAnim && GLB_ANIMS[key] && GLB_ANIMS[key].length > 0) {
-    const mixer = new THREE.AnimationMixer(clonedScene);
-    const idleClip = GLB_ANIMS[key].find(c => /idle|walk|stand/i.test(c.name)) || GLB_ANIMS[key][0];
-    mixer.clipAction(idleClip).play();
-    activeMixers.push(mixer);
-  }
-  return wrap;
-}
-
-// =========================================================================
-// SCULPTURE 3D GRIMDARK SCI-FI (Personnages complets multi-pièces sur socle)
-// =========================================================================
-function buildGrimdarkMiniature3D(u) {
-  const fig = new THREE.Group();
-  const isBoss = u.role === "Chef";
-  const sc = isBoss ? 1.18 : 1.0;
-  fig.scale.setScalar(sc);
-
-  const addM = (geo, mat, x, y, z, rx = 0, ry = 0, rz = 0) => {
-    const m = new THREE.Mesh(geo, mat);
-    m.position.set(x, y, z);
-    m.rotation.set(rx, ry, rz);
-    m.castShadow = true;
-    m.receiveShadow = true;
-    m.userData = { unitId: u.id };
-    fig.add(m);
-    return m;
-  };
-
-  if (u.faction === "Azur") {
-    const blue = new THREE.MeshStandardMaterial({ color: isBoss ? 0x1b4ef2 : 0x265ce0, metalness: 0.46, roughness: 0.36 });
-    const dark = new THREE.MeshStandardMaterial({ color: 0x1b202b, metalness: 0.65, roughness: 0.42 });
-    const leather = new THREE.MeshStandardMaterial({ color: 0x5c3a21, metalness: 0.12, roughness: 0.78 });
-    const cloth = new THREE.MeshStandardMaterial({ color: 0xdccaa4, metalness: 0.04, roughness: 0.85 });
-    const gold = new THREE.MeshStandardMaterial({ color: 0xe3b34c, metalness: 0.82, roughness: 0.24 });
-    const redSeal = new THREE.MeshStandardMaterial({ color: 0xb82924, metalness: 0.18, roughness: 0.5 });
-    const visor = new THREE.MeshStandardMaterial({ color: 0xff3b30, emissive: 0xff2218, emissiveIntensity: 1.5 });
-    const plasma = new THREE.MeshStandardMaterial({ color: 0x5beeff, emissive: 0x35d8ff, emissiveIntensity: 1.9 });
-    const skin = new THREE.MeshStandardMaterial({ color: 0xd69f7e, metalness: 0.05, roughness: 0.65 });
-
-    // Bottes massives + jambières évasées (cylindres coniques) + genouillères nervurées noires
-    addM(new THREE.BoxGeometry(0.26, 0.15, 0.38), blue, -0.20, 0.075, 0.05);
-    addM(new THREE.BoxGeometry(0.26, 0.15, 0.38), blue,  0.20, 0.075, 0.05);
-    addM(new THREE.CylinderGeometry(0.115, 0.17, 0.44, 12), blue, -0.20, 0.35, 0);
-    addM(new THREE.CylinderGeometry(0.115, 0.17, 0.44, 12), blue,  0.20, 0.35, 0);
-    addM(new THREE.CylinderGeometry(0.11, 0.11, 0.12, 10), dark, -0.20, 0.59, 0);
-    addM(new THREE.CylinderGeometry(0.11, 0.11, 0.12, 10), dark,  0.20, 0.59, 0);
-    addM(new THREE.CylinderGeometry(0.13, 0.12, 0.24, 10), blue, -0.20, 0.74, 0);
-    addM(new THREE.CylinderGeometry(0.13, 0.12, 0.24, 10), blue,  0.20, 0.74, 0);
-
-    // Bassin + ceinture cuir à sacoches & bidons + tabard parchemin bordé d'or
-    addM(new THREE.BoxGeometry(0.52, 0.16, 0.32), blue, 0, 0.88, 0);
-    addM(new THREE.BoxGeometry(0.56, 0.11, 0.36), leather, 0, 0.90, 0);
-    addM(new THREE.BoxGeometry(0.15, 0.12, 0.38), gold, 0, 0.90, 0.01);
-    addM(new THREE.BoxGeometry(0.12, 0.14, 0.12), leather, -0.27, 0.88, 0.14);
-    addM(new THREE.BoxGeometry(0.12, 0.14, 0.12), leather,  0.27, 0.88, 0.14);
-    addM(new THREE.CylinderGeometry(0.05, 0.05, 0.14, 8), dark, -0.30, 0.84, -0.10);
-    addM(new THREE.BoxGeometry(0.24, 0.62, 0.04), cloth, 0, 0.56, 0.20);
-    addM(new THREE.BoxGeometry(0.27, 0.60, 0.03), gold, 0, 0.57, 0.19);
-
-    // Plastron cuirassé + insigne ailé doré original
-    addM(new THREE.BoxGeometry(0.60, 0.54, 0.40), blue, 0, 1.22, 0);
-    addM(new THREE.BoxGeometry(0.46, 0.11, 0.06), gold, 0, 1.30, 0.21);
-    addM(new THREE.BoxGeometry(0.14, 0.16, 0.08), gold, 0, 1.28, 0.22);
-
-    // Paquetage dorsal détaillé : cœur central, grille supérieure, 2 sphères réacteurs + viseur d'épaule
-    addM(new THREE.BoxGeometry(0.48, 0.52, 0.28), blue, 0, 1.28, -0.30);
-    addM(new THREE.TorusGeometry(0.13, 0.032, 8, 16), gold, 0, 1.30, -0.45);
-    addM(new THREE.CylinderGeometry(0.09, 0.09, 0.06, 10), dark, 0, 1.30, -0.45, Math.PI / 2, 0, 0);
-    addM(new THREE.SphereGeometry(0.14, 12, 12), blue, -0.28, 1.48, -0.30);
-    addM(new THREE.SphereGeometry(0.14, 12, 12), blue,  0.28, 1.48, -0.30);
-    addM(new THREE.CylinderGeometry(0.07, 0.09, 0.12, 8), dark, -0.32, 1.44, -0.34, 0, 0, 0.6);
-    addM(new THREE.CylinderGeometry(0.07, 0.09, 0.12, 8), dark,  0.32, 1.44, -0.34, 0, 0, -0.6);
-    // Module optique / scanner d'épaule (inspiré escouade tactique image 3)
-    addM(new THREE.CylinderGeometry(0.03, 0.03, 0.26, 6), dark, -0.30, 1.66, -0.22);
-    addM(new THREE.BoxGeometry(0.18, 0.12, 0.18), dark, -0.30, 1.80, -0.16);
-    addM(new THREE.BoxGeometry(0.12, 0.06, 0.04), visor, -0.30, 1.80, -0.06);
-
-    // Énormes épaulières bombées bordées d'or + sceau de pureté ruban parchemin
-    addM(new THREE.SphereGeometry(0.26, 14, 12), blue, -0.43, 1.38, 0);
-    addM(new THREE.SphereGeometry(0.26, 14, 12), blue,  0.43, 1.38, 0);
-    addM(new THREE.TorusGeometry(0.24, 0.035, 8, 18), gold, -0.43, 1.33, 0, Math.PI / 2, 0.35, 0);
-    addM(new THREE.TorusGeometry(0.24, 0.035, 8, 18), gold,  0.43, 1.33, 0, Math.PI / 2, -0.35, 0);
-    addM(new THREE.SphereGeometry(0.045, 8, 8), redSeal, 0.62, 1.32, 0.10);
-    addM(new THREE.BoxGeometry(0.05, 0.24, 0.03), cloth, 0.63, 1.18, 0.10, 0, 0, 0.14);
-
-    // Tête : visage héroïque découvert sur le Capitaine (comme image 1) ou casque blindé à visière
-    addM(new THREE.CylinderGeometry(0.16, 0.18, 0.10, 12), blue, 0, 1.54, 0);
-    if (isBoss) {
-      addM(new THREE.SphereGeometry(0.16, 14, 12), skin, 0, 1.69, 0.02);
-      addM(new THREE.SphereGeometry(0.165, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.52), dark, 0, 1.72, -0.01);
-      addM(new THREE.TorusGeometry(0.25, 0.03, 8, 20), gold, 0, 1.84, -0.08);
-    } else {
-      addM(new THREE.SphereGeometry(0.19, 14, 12), blue, 0, 1.68, 0.02);
-      addM(new THREE.BoxGeometry(0.18, 0.12, 0.16), blue, 0, 1.62, 0.14);
-      addM(new THREE.BoxGeometry(0.20, 0.048, 0.06), visor, 0, 1.69, 0.18);
-    }
-
-    // Bras blindés + Armes (Fusil Plasma + Gantelet pour Chef, Épée tronçonneuse, ou Bolter à lunette)
-    addM(new THREE.CylinderGeometry(0.095, 0.09, 0.48, 8), blue,  0.38, 1.14, 0.18, Math.PI / 3, 0, 0);
-    addM(new THREE.CylinderGeometry(0.095, 0.09, 0.48, 8), blue, -0.38, 1.14, 0.18, Math.PI / 3, 0, 0);
-    if (u.weapon === "plasma") {
-      addM(new THREE.BoxGeometry(0.16, 0.20, 0.86), dark, 0.30, 1.14, 0.58);
-      addM(new THREE.BoxGeometry(0.13, 0.09, 0.44), plasma, 0.30, 1.25, 0.60);
-      addM(new THREE.BoxGeometry(0.28, 0.30, 0.36), blue, -0.40, 1.10, 0.38);
-      addM(new THREE.BoxGeometry(0.30, 0.06, 0.38), gold, -0.40, 1.20, 0.38);
-    } else if (u.role === "Assaut" || u.role === "Briseur") {
-      addM(new THREE.BoxGeometry(0.13, 0.18, 0.62), dark, 0.32, 1.12, 0.46);
-      addM(new THREE.BoxGeometry(0.08, 0.15, 0.86), gold, -0.40, 1.14, 0.60, -0.25, 0, 0);
-      addM(new THREE.BoxGeometry(0.06, 0.05, 0.82), dark, -0.40, 1.07, 0.60, -0.25, 0, 0);
-    } else {
-      // Fusil Bolter lourd avec lunette optique supérieure (image 3)
-      addM(new THREE.BoxGeometry(0.16, 0.22, 0.82), dark, 0.14, 1.12, 0.48, 0, -0.18, 0);
-      addM(new THREE.BoxGeometry(0.09, 0.09, 0.34), dark, 0.14, 1.28, 0.44, 0, -0.18, 0);
-      addM(new THREE.BoxGeometry(0.07, 0.05, 0.04), visor, 0.11, 1.28, 0.62, 0, -0.18, 0);
-      addM(new THREE.CylinderGeometry(0.038, 0.038, 0.24, 8), gold, 0.08, 1.14, 0.92, Math.PI / 2, 0, 0);
-    }
-  } else if (u.faction === "Viride") {
-    const olive = new THREE.MeshStandardMaterial({ color: 0x6f8236, metalness: 0.32, roughness: 0.62 });
-    const rust = new THREE.MeshStandardMaterial({ color: 0x7a5730, metalness: 0.55, roughness: 0.55 });
-    const dark = new THREE.MeshStandardMaterial({ color: 0x26291e, metalness: 0.5, roughness: 0.65 });
-    const toxic = new THREE.MeshStandardMaterial({ color: 0xd4ff42, emissive: 0x9ce014, emissiveIntensity: 1.5 });
-
-    // Jambes lourdes trapues
-    addM(new THREE.CylinderGeometry(0.14, 0.16, 0.58, 10), olive, -0.20, 0.30, 0);
-    addM(new THREE.CylinderGeometry(0.14, 0.16, 0.58, 10), olive,  0.20, 0.30, 0);
-    // Torse blindé massif & ventru + tuyaux rouillés
-    addM(new THREE.SphereGeometry(0.36, 14, 12), olive, 0, 0.96, 0.04);
-    addM(new THREE.BoxGeometry(0.60, 0.46, 0.40), olive, 0, 1.12, -0.02);
-    addM(new THREE.TorusGeometry(0.28, 0.04, 8, 16), rust, 0, 0.88, 0.08, Math.PI / 2, 0, 0);
-    // Paquetage dorsal à cheminées industrielles
-    addM(new THREE.BoxGeometry(0.52, 0.50, 0.28), dark, 0, 1.16, -0.30);
-    addM(new THREE.CylinderGeometry(0.06, 0.08, 0.38, 8), rust, -0.22, 1.50, -0.30, -0.2, 0, 0.18);
-    addM(new THREE.CylinderGeometry(0.06, 0.08, 0.38, 8), rust,  0.22, 1.50, -0.30, -0.2, 0, -0.18);
-    // Épaulières hérissées de pointes
-    addM(new THREE.SphereGeometry(0.27, 12, 12), olive, -0.43, 1.24, 0);
-    addM(new THREE.SphereGeometry(0.27, 12, 12), olive,  0.43, 1.24, 0);
-    addM(new THREE.ConeGeometry(0.055, 0.26, 6), rust, -0.52, 1.46, 0, 0, 0, 0.45);
-    addM(new THREE.ConeGeometry(0.055, 0.26, 6), rust,  0.52, 1.46, 0, 0, 0, -0.45);
-    // Casque industriel cornu + optique toxique
-    addM(new THREE.CylinderGeometry(0.18, 0.20, 0.30, 12), olive, 0, 1.52, 0.04);
-    addM(new THREE.ConeGeometry(0.05, 0.30, 6), rust, 0, 1.78, 0.04);
-    if (isBoss) {
-      addM(new THREE.ConeGeometry(0.045, 0.28, 6), rust, -0.15, 1.72, 0.04, 0, 0, 0.5);
-      addM(new THREE.ConeGeometry(0.045, 0.28, 6), rust,  0.15, 1.72, 0.04, 0, 0, -0.5);
-    }
-    addM(new THREE.SphereGeometry(0.06, 8, 8), toxic, 0, 1.54, 0.21);
-    // Armes : Fléau à 3 boules hérissées (Faucheur Photo 2 !) ou Bolter/Couperet
-    addM(new THREE.CylinderGeometry(0.09, 0.09, 0.44, 8), olive,  0.38, 1.00, 0.16, Math.PI / 3, 0, 0);
-    addM(new THREE.CylinderGeometry(0.09, 0.09, 0.44, 8), olive, -0.38, 1.00, 0.16, Math.PI / 3, 0, 0);
-    if (u.weapon === "flail") {
-      addM(new THREE.CylinderGeometry(0.04, 0.04, 1.05, 8), rust, 0.34, 1.04, 0.54, Math.PI / 2.2, 0, -0.25);
-      for (const [bx, by, bz] of [[0.52, 0.96, 1.02], [0.32, 0.78, 1.12], [0.16, 1.10, 1.08]]) {
-        addM(new THREE.DodecahedronGeometry(0.15, 0), rust, bx, by, bz);
-        addM(new THREE.SphereGeometry(0.05, 6, 6), toxic, bx, by + 0.12, bz);
-      }
-    } else {
-      addM(new THREE.BoxGeometry(0.16, 0.22, 0.76), dark, 0.20, 0.98, 0.46);
-      addM(new THREE.BoxGeometry(0.06, 0.22, 0.66), rust, -0.36, 0.96, 0.48, -0.2, 0, 0);
-    }
-  } else if (u.faction === "Carapace") {
-    const chitin = new THREE.MeshStandardMaterial({ color: 0x5c2399, metalness: 0.35, roughness: 0.38 });
-    const bone = new THREE.MeshStandardMaterial({ color: 0xe6dbc4, metalness: 0.1, roughness: 0.55 });
-    const eye = new THREE.MeshStandardMaterial({ color: 0xa6ff3b, emissive: 0x7be815, emissiveIntensity: 1.6 });
-
-    // Corps prédateur allongé + plaques chitineuses dorsales (Photo 1 !)
-    addM(new THREE.CapsuleGeometry(0.20, 0.66, 6, 12), bone, 0, 0.56, 0.02, Math.PI / 2.4, 0, 0);
-    for (let i = 0; i < 4; i++) {
-      addM(new THREE.BoxGeometry(0.42 - i * 0.05, 0.14, 0.26), chitin, 0, 0.76 - i * 0.05, 0.28 - i * 0.22, -0.22, 0, 0);
-    }
-    // Tête alien allongée + crête violette + yeux acides
-    addM(new THREE.ConeGeometry(0.20, 0.58, 8), chitin, 0, 0.94, 0.52, Math.PI / 2.2, 0, 0);
-    addM(new THREE.SphereGeometry(0.045, 8, 8), eye, -0.09, 0.90, 0.64);
-    addM(new THREE.SphereGeometry(0.045, 8, 8), eye,  0.09, 0.90, 0.64);
-    if (isBoss) {
-      addM(new THREE.ConeGeometry(0.06, 0.42, 6), chitin, -0.14, 1.18, 0.42, -0.35, 0, 0.35);
-      addM(new THREE.ConeGeometry(0.06, 0.42, 6), chitin,  0.14, 1.18, 0.42, -0.35, 0, -0.35);
-    }
-    // 4 pattes os + 2 grandes faux tranchantes
-    for (const sx of [-1, 1]) {
-      addM(new THREE.CylinderGeometry(0.055, 0.04, 0.60, 6), bone, sx * 0.26, 0.28, -0.12, 0.25, 0, sx * 0.35);
-      addM(new THREE.CylinderGeometry(0.055, 0.04, 0.60, 6), bone, sx * 0.28, 0.30,  0.22, -0.25, 0, sx * 0.35);
-      // Faux osseuse avant
-      addM(new THREE.ConeGeometry(0.06, 0.72, 6), bone, sx * 0.32, 0.74, 0.62, Math.PI / 2.8, 0, -sx * 0.28);
-    }
-    // Queue barbelée relevée
-    addM(new THREE.ConeGeometry(0.09, 0.85, 7), chitin, 0, 0.70, -0.68, -Math.PI / 2.6, 0, 0);
-  } else {
-    // Acier (Exosquelette lourd Terminator / Canon d'épaule)
-    const steel = new THREE.MeshStandardMaterial({ color: 0x627082, metalness: 0.75, roughness: 0.32 });
-    const dark = new THREE.MeshStandardMaterial({ color: 0x1e242e, metalness: 0.7, roughness: 0.4 });
-    const gold = new THREE.MeshStandardMaterial({ color: 0xdca84a, metalness: 0.82, roughness: 0.28 });
-    const amber = new THREE.MeshStandardMaterial({ color: 0xffa638, emissive: 0xff7b00, emissiveIntensity: 1.7 });
-
-    addM(new THREE.BoxGeometry(0.28, 0.62, 0.34), steel, -0.22, 0.32, 0);
-    addM(new THREE.BoxGeometry(0.28, 0.62, 0.34), steel,  0.22, 0.32, 0);
-    // Torse blindé massif + capot supérieur
-    addM(new THREE.BoxGeometry(0.76, 0.66, 0.52), steel, 0, 1.00, 0);
-    addM(new THREE.BoxGeometry(0.68, 0.24, 0.48), steel, 0, 1.48, -0.02);
-    addM(new THREE.BoxGeometry(0.32, 0.14, 0.08), gold, 0, 1.08, 0.27);
-    // Épaulières blindées carrées massives
-    addM(new THREE.BoxGeometry(0.34, 0.44, 0.48), steel, -0.52, 1.24, 0);
-    addM(new THREE.BoxGeometry(0.34, 0.44, 0.48), steel,  0.52, 1.24, 0);
-    addM(new THREE.BoxGeometry(0.36, 0.07, 0.50), gold,  -0.52, 1.46, 0);
-    addM(new THREE.BoxGeometry(0.36, 0.07, 0.50), gold,   0.52, 1.46, 0);
-    // Casque encastré + visière orange
-    addM(new THREE.BoxGeometry(0.28, 0.24, 0.26), dark, 0, 1.32, 0.16);
-    addM(new THREE.BoxGeometry(0.24, 0.06, 0.06), amber, 0, 1.34, 0.29);
-    if (isBoss) addM(new THREE.TorusGeometry(0.22, 0.03, 8, 18), gold, 0, 1.72, -0.04);
-    // Double autocanon lourd bras droit + bouclier fer bras gauche
-    addM(new THREE.BoxGeometry(0.22, 0.22, 0.88), dark, 0.46, 1.00, 0.48);
-    addM(new THREE.CylinderGeometry(0.04, 0.04, 0.55, 8), steel, 0.41, 1.03, 0.96, Math.PI / 2, 0, 0);
-    addM(new THREE.CylinderGeometry(0.04, 0.04, 0.55, 8), steel, 0.51, 1.03, 0.96, Math.PI / 2, 0, 0);
-    addM(new THREE.BoxGeometry(0.12, 0.66, 0.46), steel, -0.52, 0.94, 0.34, 0, 0.35, 0);
-    addM(new THREE.BoxGeometry(0.14, 0.14, 0.14), gold,  -0.54, 0.96, 0.36);
-  }
-  return fig;
-}
-
-const fanMeshes = [];
-function build3DTerrain() {
-  terrainGroup.clear();
-  fanMeshes.length = 0;
-  for (const t of TERRAIN) {
-    const g = new THREE.Group();
-    g.position.copy(boardTo3D(t.x, t.z, 0));
-    g.rotation.y = -(t.rot || 0);
-
-    // Base architecturale fiable correspondant exactement à la boîte de collision LoS
-    const isFan = t.kind === "fan_barricade";
-    const wallMat = new THREE.MeshStandardMaterial({
-      color: isFan ? 0x9b948b : 0x6c635b,
-      roughness: isFan ? 0.65 : 0.88,
-      metalness: isFan ? 0.42 : 0.18
-    });
-    const core = new THREE.Mesh(new THREE.BoxGeometry(t.w, t.h, t.d), wallMat);
-    core.position.y = t.h / 2;
-    core.castShadow = true;
-    core.receiveShadow = true;
-    g.add(core);
-
-    // Habillage GLB Quaternius CC0 sur le décor
-    if (isFan) {
-      const vent = cloneTintedModel("fan", 0x3b3532, Math.min(t.h * 0.72, 1.35));
-      if (vent) {
-        vent.position.set(0, t.h * 0.18, 0);
-        if (t.d > t.w) vent.rotation.y = Math.PI / 2;
-        g.add(vent);
-        fanMeshes.push(vent);
-      }
-      // Bordure dorée tactique indiquant "Couvert bas (< 3")"
-      const trim = new THREE.Mesh(
-        new THREE.BoxGeometry(t.w + 0.06, 0.12, t.d + 0.06),
-        new THREE.MeshStandardMaterial({ color: 0xe0ae53, metalness: 0.6, roughness: 0.4 })
-      );
-      trim.position.y = t.h + 0.05;
-      g.add(trim);
-    } else {
-      const ruinModel = cloneTintedModel("ruin", 0x776c63, t.h, Math.max(t.w, t.d) * 0.96, Math.min(t.w, t.d) * 1.15);
-      if (ruinModel) {
-        if (t.d > t.w) ruinModel.rotation.y = Math.PI / 2;
-        g.add(ruinModel);
-      }
-    }
-    terrainGroup.add(g);
-  }
-}
-
-const objectiveVisuals = [];
-function build3DObjectives() {
-  objectiveGroup.clear();
-  objectiveVisuals.length = 0;
-  for (const obj of BOARD.objectives) {
-    const g = new THREE.Group();
-    g.position.copy(boardTo3D(obj.x, obj.z, 0.02));
-    const pad = cloneTintedModel("obj", 0xe0ae53, 0.55);
-    if (pad) g.add(pad);
-    const ring = new THREE.Mesh(
-      new THREE.RingGeometry(2.86, 3.0, 48),
-      new THREE.MeshBasicMaterial({ color: 0xe0ae53, side: THREE.DoubleSide, transparent: true, opacity: 0.72 })
-    );
-    ring.rotation.x = -Math.PI / 2;
-    ring.position.y = 0.03;
-    g.add(ring);
-
-    const disc = new THREE.Mesh(
-      new THREE.CircleGeometry(2.86, 48),
-      new THREE.MeshBasicMaterial({ color: 0xe0ae53, side: THREE.DoubleSide, transparent: true, opacity: 0.11 })
-    );
-    disc.rotation.x = -Math.PI / 2;
-    disc.position.y = 0.02;
-    g.add(disc);
-    objectiveGroup.add(g);
-    objectiveVisuals.push({ obj, ring, disc });
-  }
-}
-
-function makeHPBadgeSprite(text, colorStr) {
-  const c = document.createElement("canvas"); c.width = 160; c.height = 44;
-  const g = c.getContext("2d");
-  g.fillStyle = "rgba(10,12,18,0.82)";
-  g.fillRect(4, 4, 152, 36);
-  g.strokeStyle = colorStr; g.lineWidth = 3;
-  g.strokeRect(4, 4, 152, 36);
-  g.fillStyle = "#ffffff"; g.font = "bold 20px system-ui"; g.textAlign = "center"; g.textBaseline = "middle";
-  g.fillText(text, 80, 23);
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false }));
-  sp.scale.set(2.3, 0.63, 1);
-  return sp;
-}
-
-const unitMeshes = new Map();
-function build3DUnits() {
-  unitsGroup.clear();
-  unitMeshes.clear();
-  activeMixers.length = 0;
-  const styleMode = document.getElementById("style-sel")?.value || "grimdark";
-  for (const u of G.units) {
-    const g = new THREE.Group();
-    g.position.copy(boardTo3D(u.x, u.z, 0));
-    // Oriente la figurine vers le centre du plateau au départ
-    g.lookAt(boardTo3D(BOARD.w / 2, BOARD.h / 2, 0));
-    g.userData = { unitId: u.id };
-
-    const meta = FACTION_META[u.faction];
-    const rad = Math.max(0.62, (u.base_mm / 25.4) * 0.58);
-    const base = new THREE.Mesh(
-      new THREE.CylinderGeometry(rad, rad * 1.10, 0.22, 24),
-      new THREE.MeshStandardMaterial({ color: u.faction === "Carapace" ? 0x222229 : meta.hex, roughness: 0.48, metalness: 0.35 })
-    );
-    base.position.y = 0.11;
-    base.castShadow = true; base.receiveShadow = true;
-    base.userData = { unitId: u.id };
-    g.add(base);
-
-    const targetH = u.role === "Chef" ? 2.55 : u.faction === "Carapace" ? 1.65 : 2.15;
-    let body = null;
-    if (styleMode === "glb") {
-      body = cloneTintedModel(meta.modelKey, meta.hex, targetH, null, null, true);
-    }
-    if (!body) {
-      body = buildGrimdarkMiniature3D(u);
-    }
-    body.position.y = 0.22;
-    body.traverse(c => { c.userData = { unitId: u.id }; });
-    g.add(body);
-
-    // Anneau sélection / prêt
-    const selRing = new THREE.Mesh(
-      new THREE.RingGeometry(rad * 1.16, rad * 1.44, 32),
-      new THREE.MeshBasicMaterial({ color: 0xffd47a, side: THREE.DoubleSide, transparent: true, opacity: 0.9 })
-    );
-    selRing.rotation.x = -Math.PI / 2; selRing.position.y = 0.05;
-    selRing.visible = false;
-    g.add(selRing);
-
-    // Anneau Overwatch 6+ (cyan)
-    const owRing = new THREE.Mesh(
-      new THREE.RingGeometry(rad * 1.46, rad * 1.68, 32),
-      new THREE.MeshBasicMaterial({ color: 0x59d8ff, side: THREE.DoubleSide, transparent: true, opacity: 0.85 })
-    );
-    owRing.rotation.x = -Math.PI / 2; owRing.position.y = 0.06;
-    owRing.visible = false;
-    g.add(owRing);
-
-    // Badge PV flottant
-    const badge = makeHPBadgeSprite(`${u.id} ${u.hp}/${u.w}`, meta.text);
-    badge.position.y = targetH + 0.72;
-    g.add(badge);
-
-    // Cylindre hitbox invisible confortable pour le clic / tactile
-    const hitCyl = new THREE.Mesh(
-      new THREE.CylinderGeometry(rad * 1.25, rad * 1.25, targetH + 0.5, 12),
-      new THREE.MeshBasicMaterial({ visible: false })
-    );
-    hitCyl.position.y = (targetH + 0.5) / 2;
-    hitCyl.userData = { unitId: u.id };
-    g.add(hitCyl);
-
-    unitsGroup.add(g);
-    unitMeshes.set(u.id, { group: g, body, selRing, owRing, badge, targetPos: g.position.clone(), rad, targetH, phase: Math.random() * 6.28 });
-  }
-}
-
-function refresh3DUnitsAndOverlays() {
-  for (const u of G.units) {
-    const rec = unitMeshes.get(u.id);
-    if (!rec) continue;
-    rec.group.visible = u.alive;
-    if (!u.alive) continue;
-    rec.targetPos.copy(boardTo3D(u.x, u.z, 0));
-    const isSel = u.id === G.selectedId;
-    const isReady = u.faction === currentFaction() && !u.acted;
-    rec.selRing.visible = isSel || isReady;
-    rec.selRing.material.color.setHex(isSel ? 0xffd47a : 0xffffff);
-    rec.selRing.material.opacity = isSel ? 0.95 : 0.42;
-    rec.owRing.visible = u.overwatch;
-
-    // Mise à jour badge PV / statuts
-    rec.group.remove(rec.badge);
-    const flags = (u.overwatch ? "⚡" : "") + (u.shaken ? "⚠️" : "") + (inCover(u) ? "🛡️" : "");
-    rec.badge = makeHPBadgeSprite(`${u.id} ${u.hp}/${u.w}${flags}`, FACTION_META[u.faction].text);
-    rec.badge.position.y = rec.targetH + 0.72;
-    rec.group.add(rec.badge);
-  }
-
-  // Couleur des objectifs
-  for (const ov of objectiveVisuals) {
-    const counts = G.factions.map(f => ({
-      f, oc: G.units.filter(u => u.alive && u.faction === f && dist(u, ov.obj) <= 3.0).reduce((s, u) => s + unitOC(u), 0)
-    })).sort((a, b) => b.oc - a.oc);
-    const owner = counts[0].oc > 0 && (counts.length === 1 || counts[0].oc > counts[1].oc) ? counts[0].f : null;
-    const hex = owner ? FACTION_META[owner].hex : 0xe0ae53;
-    ov.ring.material.color.setHex(hex);
-    ov.disc.material.color.setHex(hex);
-  }
-
-  // Halos 3D d'action (Mouvement / Tir + LoS / Assaut)
-  overlayGroup.clear();
-  const sel = activeUnit();
-  if (sel) {
-    const sp = boardTo3D(sel.x, sel.z, 0.08);
-    if (G.action === "move" && !sel.moved && sel.apLeft > 0) {
-      const mRing = new THREE.Mesh(
-        new THREE.RingGeometry(sel.m - 0.14, sel.m, 64),
-        new THREE.MeshBasicMaterial({ color: 0x4dd48d, side: THREE.DoubleSide, transparent: true, opacity: 0.85 })
-      );
-      mRing.rotation.x = -Math.PI / 2; mRing.position.copy(sp);
-      overlayGroup.add(mRing);
-      const mFill = new THREE.Mesh(
-        new THREE.CircleGeometry(sel.m, 64),
-        new THREE.MeshBasicMaterial({ color: 0x4dd48d, side: THREE.DoubleSide, transparent: true, opacity: 0.12 })
-      );
-      mFill.rotation.x = -Math.PI / 2; mFill.position.copy(sp);
-      overlayGroup.add(mFill);
-    }
-    if (G.action === "shoot" && !sel.fought && sel.apLeft > 0) {
-      const rRing = new THREE.Mesh(
-        new THREE.RingGeometry(sel.rng - 0.12, sel.rng, 72),
-        new THREE.MeshBasicMaterial({ color: 0xe0ae53, side: THREE.DoubleSide, transparent: true, opacity: 0.5 })
-      );
-      rRing.rotation.x = -Math.PI / 2; rRing.position.copy(sp);
-      overlayGroup.add(rRing);
-      for (const e of enemiesOf(sel.faction)) {
-        if (dist(sel, e) <= sel.rng && hasLoS(sel, e)) {
-          const pts = [boardTo3D(sel.x, sel.z, 1.35), boardTo3D(e.x, e.z, 1.35)];
-          const line = new THREE.Line(
-            new THREE.BufferGeometry().setFromPoints(pts),
-            new THREE.LineBasicMaterial({ color: e.id === hoverUnitId ? 0x59d8ff : 0x4dd48d })
-          );
-          overlayGroup.add(line);
-        }
-      }
-    }
-    if (G.action === "melee" && !sel.fought && sel.apLeft > 0) {
-      const aRing = new THREE.Mesh(
-        new THREE.RingGeometry(2.35, 2.5, 48),
-        new THREE.MeshBasicMaterial({ color: 0xeb5850, side: THREE.DoubleSide, transparent: true, opacity: 0.85 })
-      );
-      aRing.rotation.x = -Math.PI / 2; aRing.position.copy(sp);
-      overlayGroup.add(aRing);
-    }
-  }
-}
-
-const activeBeams = [];
-function spawn3DBeam(att, def, colorHex, labelText) {
-  const p1 = boardTo3D(att.x, att.z, 1.45);
-  const p2 = boardTo3D(def.x, def.z, 1.25);
-  const distV = p1.distanceTo(p2);
-  const cyl = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.08, 0.08, distV, 8),
-    new THREE.MeshBasicMaterial({ color: colorHex, transparent: true, opacity: 0.95 })
-  );
-  cyl.position.copy(p1).lerp(p2, 0.5);
-  cyl.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), p2.clone().sub(p1).normalize());
-  fxGroup.add(cyl);
-
-  const flash = new THREE.Mesh(
-    new THREE.SphereGeometry(0.42, 12, 12),
-    new THREE.MeshBasicMaterial({ color: colorHex, transparent: true, opacity: 0.9 })
-  );
-  flash.position.copy(p2);
-  fxGroup.add(flash);
-
-  const sp = makeHPBadgeSprite(labelText, "#" + colorHex.toString(16).padStart(6, "0"));
-  sp.position.copy(p2).add(new THREE.Vector3(0, 1.4, 0));
-  fxGroup.add(sp);
-  activeBeams.push({ cyl, flash, sp, t0: performance.now() });
-}
-
-// =========================================================================
-// 2. LOGIQUE DE JEU (2–4J · Co-op 2v2 · Overwatch 6+ · Moral · RL+MCTS)
+// LOGIQUE DE JEU UNIFIÉE (partagée entre Three.js WebGL et Moteur 3D Autonome)
 // =========================================================================
 let G = null;
 let hoverUnitId = null;
+let ENGINE = null;
 
 function teamKey(f) { const t = G.teams[f]; return t === 1 ? "Équipe 1" : t === 2 ? "Équipe 2" : f; }
 function areAllies(f1, f2) { return f1 === f2 || (G.teams[f1] > 0 && G.teams[f1] === G.teams[f2]); }
@@ -1194,10 +496,7 @@ function resolveAttack(att, def, isMelee, isOverwatch = false) {
     for (let k = 0; k < att.d; k++) { if (!def.fnp || rollD6() < def.fnp) totalDmg++; }
   }
 
-  // Oriente l'attaquant 3D vers sa cible
-  const attMesh = unitMeshes.get(att.id);
-  if (attMesh) attMesh.group.lookAt(boardTo3D(def.x, def.z, 0));
-
+  if (ENGINE && ENGINE.lookAt) ENGINE.lookAt(att.id, def.x, def.z);
   const prevHp = def.hp;
   def.hp = Math.max(0, def.hp - totalDmg);
   let killed = false;
@@ -1208,7 +507,7 @@ function resolveAttack(att, def, isMelee, isOverwatch = false) {
   }
 
   const beamHex = isOverwatch ? 0x59d8ff : isMelee ? 0xffd066 : FACTION_META[att.faction].hex;
-  spawn3DBeam(att, def, beamHex, isOverwatch ? `OW -${totalDmg}` : `-${totalDmg} PV`);
+  if (ENGINE && ENGINE.spawnBeam) ENGINE.spawnBeam(att, def, beamHex, isOverwatch ? `OW -${totalDmg}` : `-${totalDmg} PV`);
 
   const tag = isOverwatch ? "⚡ OVERWATCH 6+" : isMelee ? "⚔️" : "🎯";
   const wTxt = woundRolls.length ? ` · B[${woundRolls.join(",")}]` : "";
@@ -1314,7 +613,6 @@ function advanceTurn() {
   maybeTriggerAI();
 }
 
-// Moteur IA Bomber-Prout RL + MCTS (identique à play2d.html & tools/rl_agent.py)
 function bestObjectiveFor(u, fac) {
   let best = BOARD.objectives[0], bestScore = Infinity;
   for (const o of BOARD.objectives) {
@@ -1348,8 +646,7 @@ function aiMoveToward(u, gx, gz) {
     const nx = Math.max(0.9, Math.min(BOARD.w - 0.9, u.x + Math.cos(ang) * step));
     const nz = Math.max(0.9, Math.min(BOARD.h - 0.9, u.z + Math.sin(ang) * step));
     if (!pointInTerrain(nx, nz, 0.45) && !moveBlocked(u, nx, nz)) {
-      const m = unitMeshes.get(u.id);
-      if (m) m.group.lookAt(boardTo3D(nx, nz, 0));
+      if (ENGINE && ENGINE.lookAt) ENGINE.lookAt(u.id, nx, nz);
       u.x = nx; u.z = nz; u.moved = true; u.apLeft--;
       addLog(u.faction, `🏃 ${u.name} avance vers (${u.x.toFixed(1)}", ${u.z.toFixed(1)}").`);
       triggerOverwatchOnMove(u);
@@ -1474,32 +771,6 @@ function runAITurn() {
   finishUnitActivation();
 }
 
-// =========================================================================
-// 3. INTERACTIONS 3D (RAYCASTING, CAMÉRAS, HUD & WEBXR QUEST 3S)
-// =========================================================================
-const raycaster = new THREE.Raycaster();
-const pointerNDC = new THREE.Vector2();
-let downPt = { x: 0, y: 0 };
-
-function updateNDC(e) {
-  const rect = renderer.domElement.getBoundingClientRect();
-  pointerNDC.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-  pointerNDC.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
-}
-
-function raycastUnit() {
-  raycaster.setFromCamera(pointerNDC, camera);
-  const hits = raycaster.intersectObjects(unitsGroup.children, true);
-  for (const h of hits) {
-    let o = h.object;
-    while (o) {
-      if (o.userData && o.userData.unitId) return o.userData.unitId;
-      o = o.parent;
-    }
-  }
-  return null;
-}
-
 function updateHoverPreview() {
   const tip = document.getElementById("hover-tip");
   const sel = activeUnit();
@@ -1523,7 +794,7 @@ function selectUnitById(id) {
   if (u.faction === fac && !u.acted) {
     G.selectedId = u.id;
     G.action = !u.moved ? "move" : !u.fought ? "shoot" : null;
-    toast(`${u.name} (${u.apLeft} PA) — cliquez sur le tapis 3D pour bouger ou une cible.`);
+    toast(`${u.name} (${u.apLeft} PA) — touchez le plateau 3D pour agir.`);
     renderAll();
   } else if (!areAllies(u.faction, fac) && sel && !sel.fought && sel.apLeft > 0) {
     G.action = dist(sel, u) <= 2.5 ? "melee" : "shoot";
@@ -1546,44 +817,23 @@ function tryAttack(att, def) {
   if (att.apLeft <= 0) finishUnitActivation(); else renderAll();
 }
 
-renderer.domElement.addEventListener("pointermove", e => {
-  if (!G) return;
-  updateNDC(e);
-  const uid = raycastUnit();
-  if (uid !== hoverUnitId) { hoverUnitId = uid; updateHoverPreview(); refresh3DUnitsAndOverlays(); }
-});
-
-renderer.domElement.addEventListener("pointerdown", e => { downPt = { x: e.clientX, y: e.clientY }; });
-renderer.domElement.addEventListener("pointerup", e => {
-  if (!G || Math.hypot(e.clientX - downPt.x, e.clientY - downPt.y) > 7) return;
-  const fac = currentFaction();
-  if (G.over || G.isAI[fac]) return;
-  updateNDC(e);
-  const uid = raycastUnit();
-  if (uid) { selectUnitById(uid); return; }
-
+function tryMoveSelectedTo(bx, bz) {
   const sel = activeUnit();
-  if (sel && G.action === "move" && !sel.moved && sel.apLeft > 0) {
-    raycaster.setFromCamera(pointerNDC, camera);
-    const hits = raycaster.intersectObject(groundMesh, false);
-    if (!hits.length) return;
-    const bp = worldToBoard(hits[0].point);
-    const tx = Math.max(0.8, Math.min(BOARD.w - 0.8, bp.x));
-    const tz = Math.max(0.8, Math.min(BOARD.h - 0.8, bp.z));
-    const d = Math.hypot(tx - sel.x, tz - sel.z);
-    if (d > sel.m + 0.05) { toast(`Trop loin (${d.toFixed(1)}" > M ${sel.m}").`); return; }
-    if (pointInTerrain(tx, tz, 0.45) || moveBlocked(sel, tx, tz)) { toast("Chemin bloqué par un décor 3D."); return; }
-    const m = unitMeshes.get(sel.id);
-    if (m) m.group.lookAt(boardTo3D(tx, tz, 0));
-    sel.x = tx; sel.z = tz; sel.moved = true; sel.apLeft--;
-    addLog(sel.faction, `🏃 ${sel.name} avance de ${d.toFixed(1)}" → (${tx.toFixed(1)}", ${tz.toFixed(1)}").`);
-    triggerOverwatchOnMove(sel);
-    if (!sel.alive) { finishUnitActivation(); return; }
-    G.action = sel.apLeft > 0 ? "shoot" : null;
-    if (sel.apLeft <= 0) finishUnitActivation();
-    else { toast(`${sel.name} déplacé (${sel.apLeft} PA restant).`); renderAll(); }
-  }
-});
+  if (!sel || G.action !== "move" || sel.moved || sel.apLeft <= 0) return;
+  const tx = Math.max(0.8, Math.min(BOARD.w - 0.8, bx));
+  const tz = Math.max(0.8, Math.min(BOARD.h - 0.8, bz));
+  const d = Math.hypot(tx - sel.x, tz - sel.z);
+  if (d > sel.m + 0.05) { toast(`Trop loin (${d.toFixed(1)}" > M ${sel.m}").`); return; }
+  if (pointInTerrain(tx, tz, 0.45) || moveBlocked(sel, tx, tz)) { toast("Chemin bloqué par un décor 3D."); return; }
+  if (ENGINE && ENGINE.lookAt) ENGINE.lookAt(sel.id, tx, tz);
+  sel.x = tx; sel.z = tz; sel.moved = true; sel.apLeft--;
+  addLog(sel.faction, `🏃 ${sel.name} avance de ${d.toFixed(1)}" → (${tx.toFixed(1)}", ${tz.toFixed(1)}").`);
+  triggerOverwatchOnMove(sel);
+  if (!sel.alive) { finishUnitActivation(); return; }
+  G.action = sel.apLeft > 0 ? "shoot" : null;
+  if (sel.apLeft <= 0) finishUnitActivation();
+  else { toast(`${sel.name} déplacé (${sel.apLeft} PA restant).`); renderAll(); }
+}
 
 function renderAll() {
   const fac = currentFaction(), useTeams = hasSharedTeams();
@@ -1593,7 +843,7 @@ function renderAll() {
 
   const sel = activeUnit(), canPlay = !G.over && !G.isAI[fac];
   document.getElementById("sel-brief").innerHTML = sel
-    ? `<strong style="color:${FACTION_META[sel.faction].text}">${sel.name}</strong> (${sel.hp}/${sel.w} PV · <strong>${sel.apLeft} PA</strong> · M${sel.m}" · ${sel.rng}"${inCover(sel) ? " · 🛡️" : ""}${sel.overwatch ? " · ⚡OW" : ""}${sel.shaken ? " · ⚠️Ébranlé" : ""})`
+    ? `<strong style="color:${FACTION_META[sel.faction].text}">${sel.name}</strong> (${sel.hp}/${sel.w} PV · <strong>${sel.apLeft} PA</strong> · M${sel.m}" · ${sel.rng}"${inCover(sel) ? " · 🛡️" : ""}${sel.overwatch ? " · ⚡OW" : ""}${sel.shaken ? " · ⚠️" : ""})`
     : `Camp actif : <strong style="color:${FACTION_META[fac].text}">${fac}${G.isAI[fac] ? " (IA)" : ""}</strong>`;
 
   const setBtn = (id, en, act) => { const b = document.getElementById(id); b.disabled = !en; b.classList.toggle("active", !!act); };
@@ -1644,7 +894,7 @@ function renderAll() {
   }).join("");
 
   updateHoverPreview();
-  refresh3DUnitsAndOverlays();
+  if (ENGINE && ENGINE.refresh) ENGINE.refresh();
 }
 
 function resetGame() {
@@ -1663,46 +913,861 @@ function resetGame() {
     aiState: { weights: { rl: RL_POLICY.initialAdaptive.rl, mcts: RL_POLICY.initialAdaptive.mcts }, recentRL: [], recentMCTS: [], decisions: 0, lastDecision: "En attente" }
   };
   hoverUnitId = null;
-  build3DUnits();
-  addLog("sys", `Bataille 3D lancée : ${preset.label} (Three.js MIT + Modèles Quaternius CC0).`);
-  toast(`Tour 1 — Camp ${currentFaction()}${G.isAI[currentFaction()] ? " (IA)" : ""} : cliquez un combattant 3D.`);
+  if (ENGINE && ENGINE.rebuildUnits) ENGINE.rebuildUnits();
+  addLog("sys", `Bataille 3D lancée : ${preset.label} (${ENGINE ? ENGINE.name : "3D"}).`);
+  toast(`Tour 1 — Camp ${currentFaction()}${G.isAI[currentFaction()] ? " (IA)" : ""} : touchez un combattant 3D.`);
   renderAll();
   maybeTriggerAI();
 }
 
-// Caméras 3D rapides
-document.getElementById("cam-iso").onclick = () => { camera.position.set(0, 22, 23); controls.target.set(0, 0.4, 0); controls.update(); };
-document.getElementById("cam-top").onclick = () => { camera.position.set(0, 32, 0.01); controls.target.set(0, 0, 0); controls.update(); };
-document.getElementById("cam-pov").onclick = () => {
-  const u = activeUnit() || G.units.find(x => x.alive);
-  if (!u) return;
-  const p = boardTo3D(u.x, u.z, 2.6);
-  camera.position.set(p.x - 4.2, p.y + 1.8, p.z + 4.8);
-  controls.target.set(p.x, 1.1, p.z);
-  controls.update();
-};
+// =========================================================================
+// MOTEUR A : THREE.JS r172 WEBGL + WEBXR + QUATERNIUS CC0 GLB (MIT)
+// =========================================================================
+async function tryCreateThreeJSEngine() {
+  const stageWrap = document.getElementById("stage-wrap");
+  const [THREE, ctrlMod, gltfMod, SkeletonUtils] = await Promise.all([
+    import("./vendor/three/three.module.min.js"),
+    import("./vendor/three/OrbitControls.js"),
+    import("./vendor/three/GLTFLoader.js"),
+    import("./vendor/three/SkeletonUtils.js")
+  ]);
+  const { OrbitControls } = ctrlMod;
+  const { GLTFLoader } = gltfMod;
 
-// Bouton WebXR Meta Quest 3S (MR Passthrough prioritaire, fallback VR)
-document.getElementById("btn-xr").onclick = async () => {
-  if (!navigator.xr) {
-    toast("WebXR absent sur ce navigateur — ouvrez cette URL sur le navigateur Meta Quest 3S (HTTPS).");
-    return;
+  const scene = new THREE.Scene();
+  scene.fog = new THREE.FogExp2(0x130d0c, 0.011);
+  const camera = new THREE.PerspectiveCamera(48, 1, 0.1, 160);
+  camera.position.set(0, 22, 23);
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, BROWSER_PROFILE.mobile ? 1.5 : 2));
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.12;
+  renderer.xr.enabled = true;
+  stageWrap.appendChild(renderer.domElement);
+
+  const controls = new OrbitControls(camera, renderer.domElement);
+  controls.enableDamping = true;
+  controls.dampingFactor = 0.07;
+  controls.maxPolarAngle = Math.PI * 0.48;
+  controls.minDistance = 4;
+  controls.maxDistance = 54;
+  controls.target.set(0, 0.4, 0);
+
+  scene.add(new THREE.HemisphereLight(0xffdfc2, 0x2a1a1c, 0.88));
+  const sun = new THREE.DirectionalLight(0xfff1dc, 2.1);
+  sun.position.set(16, 26, 12);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(BROWSER_PROFILE.mobile ? 1024 : 2048, BROWSER_PROFILE.mobile ? 1024 : 2048);
+  sun.shadow.camera.left = -20; sun.shadow.camera.right = 20;
+  sun.shadow.camera.top = 16; sun.shadow.camera.bottom = -16;
+  sun.shadow.camera.near = 2; sun.shadow.camera.far = 65;
+  sun.shadow.bias = -0.0005;
+  scene.add(sun);
+  const rimLight = new THREE.DirectionalLight(0x6ba6ff, 0.55);
+  rimLight.position.set(-18, 12, -16);
+  scene.add(rimLight);
+
+  const tableRoot = new THREE.Group();
+  scene.add(tableRoot);
+  const boardTo3D = (bx, bz, by = 0) => new THREE.Vector3(bx - BOARD.w / 2, by, bz - BOARD.h / 2);
+  const worldToBoard = pt => { const lp = tableRoot.worldToLocal(pt.clone()); return { x: lp.x + BOARD.w / 2, z: lp.z + BOARD.h / 2 }; };
+
+  function createMartianTex() {
+    const tw = 1200, th = 880, c = document.createElement("canvas");
+    c.width = tw; c.height = th; const g = c.getContext("2d");
+    const sx = tw / BOARD.w, sy = th / BOARD.h;
+    const bg = g.createRadialGradient(tw * 0.5, th * 0.45, 60, tw * 0.5, th * 0.5, tw * 0.72);
+    bg.addColorStop(0, "#b4412a"); bg.addColorStop(0.6, "#953120"); bg.addColorStop(1, "#782417");
+    g.fillStyle = bg; g.fillRect(0, 0, tw, th);
+    let seed = 1337;
+    const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+    for (let i = 0; i < 13000; i++) {
+      const x = rnd() * tw, y = rnd() * th, sz = 1 + rnd() * 2.8, pick = rnd();
+      g.fillStyle = pick < 0.35 ? "rgba(86,22,12,0.45)" : pick < 0.75 ? "rgba(196,82,52,0.34)" : "rgba(232,144,96,0.28)";
+      g.fillRect(x, y, sz, sz * (0.7 + rnd() * 0.6));
+    }
+    for (const sc of BOARD.scorchMarks) {
+      const sg = g.createRadialGradient(sc.x * sx, sc.z * sy, 4, sc.x * sx, sc.z * sy, sc.rx * sx);
+      sg.addColorStop(0, "rgba(26,15,12,0.62)"); sg.addColorStop(1, "rgba(26,15,12,0)");
+      g.fillStyle = sg; g.beginPath(); g.ellipse(sc.x * sx, sc.z * sy, sc.rx * sx, sc.rz * sy, 0, 0, Math.PI * 2); g.fill();
+    }
+    for (const wk of BOARD.walkways) {
+      const x0 = (wk.x - wk.w / 2) * sx, y0 = (wk.z - wk.d / 2) * sy, ww = wk.w * sx, hh = wk.d * sy;
+      g.fillStyle = "rgba(62,46,38,0.86)"; g.fillRect(x0, y0, ww, hh);
+      g.strokeStyle = "rgba(25,16,13,0.9)"; g.lineWidth = 3; g.strokeRect(x0, y0, ww, hh);
+      if (wk.pattern === "cross") {
+        const tile = hh;
+        for (let tx = x0; tx < x0 + ww - tile * 0.4; tx += tile) {
+          g.strokeStyle = "rgba(155,112,78,0.5)"; g.lineWidth = 2; g.strokeRect(tx + 3, y0 + 3, tile - 6, hh - 6);
+          g.beginPath(); g.moveTo(tx + 5, y0 + 5); g.lineTo(tx + tile - 5, y0 + hh - 5); g.moveTo(tx + tile - 5, y0 + 5); g.lineTo(tx + 5, y0 + hh - 5); g.stroke();
+        }
+      } else if (wk.pattern === "ribs") {
+        for (let tx = x0 + 6; tx < x0 + ww - 6; tx += sx * 1.15) { g.fillStyle = "rgba(96,70,54,0.6)"; g.fillRect(tx, y0 + 8, sx * 0.55, hh - 16); }
+      }
+    }
+    g.strokeStyle = "rgba(22,8,6,0.55)"; g.lineWidth = 3;
+    g.beginPath(); g.moveTo(tw / 2, 0); g.lineTo(tw / 2, th); g.stroke();
+    g.beginPath(); g.moveTo(0, th / 2); g.lineTo(tw, th / 2); g.stroke();
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = 4;
+    return tex;
   }
-  const mode = (await navigator.xr.isSessionSupported("immersive-ar").catch(() => false))
-    ? "immersive-ar"
-    : (await navigator.xr.isSessionSupported("immersive-vr").catch(() => false)) ? "immersive-vr" : null;
-  if (!mode) { toast("Aucun casque WebXR connecté. En local PCVR, utilisez godot_xr/ (Godot 4.7.1 OpenXR)."); return; }
-  try {
-    const session = await navigator.xr.requestSession(mode, { optionalFeatures: ["local-floor", "bounded-floor", "hand-tracking"] });
-    // Échelle physique 1:1 (1 pouce = 0.0254 m) posée sur la table réelle à 76 cm de haut !
-    tableRoot.scale.setScalar(0.0254);
-    tableRoot.position.set(0, 0.76, -0.75);
-    session.addEventListener("end", () => { tableRoot.scale.setScalar(1); tableRoot.position.set(0, 0, 0); });
-    renderer.xr.setSession(session);
-    toast(`Session WebXR ${mode} active sur Meta Quest 3S !`);
-  } catch (err) { toast("Erreur WebXR : " + err.message); }
-};
 
+  const groundMesh = new THREE.Mesh(
+    new THREE.BoxGeometry(BOARD.w, 0.5, BOARD.h),
+    new THREE.MeshStandardMaterial({ map: createMartianTex(), roughness: 0.9, metalness: 0.08 })
+  );
+  groundMesh.position.y = -0.25; groundMesh.receiveShadow = true;
+  tableRoot.add(groundMesh);
+  const frameMesh = new THREE.Mesh(new THREE.BoxGeometry(BOARD.w + 0.6, 0.56, BOARD.h + 0.6), new THREE.MeshStandardMaterial({ color: 0x3b2a1b, metalness: 0.5, roughness: 0.5 }));
+  frameMesh.position.y = -0.32;
+  tableRoot.add(frameMesh);
+
+  const terrainGroup = new THREE.Group(), objectiveGroup = new THREE.Group(), unitsGroup = new THREE.Group(), overlayGroup = new THREE.Group(), fxGroup = new THREE.Group();
+  tableRoot.add(terrainGroup, objectiveGroup, unitsGroup, overlayGroup, fxGroup);
+
+  const GLB_CACHE = {}, GLB_ANIMS = {}, activeMixers = [];
+  const MODEL_URLS = {
+    azur: "../assets/models_cc0/azur_trooper.glb", viride: "../assets/models_cc0/viride_brute.glb",
+    carapace: "../assets/models_cc0/carapace_bio.glb", acier: "../assets/models_cc0/acier_heavy.glb",
+    ruin: "../assets/models_cc0/ruin_wall.glb", fan: "../assets/models_cc0/fan_vent.glb", obj: "../assets/models_cc0/objective_pad.glb"
+  };
+
+  function cloneTintedModel(key, tintHex, targetHeight, targetWidth = null, targetDepth = null, enableAnim = false) {
+    const tpl = GLB_CACHE[key];
+    if (!tpl) return null;
+    const clonedScene = SkeletonUtils.clone(tpl.scene);
+    const wrap = new THREE.Group(), inner = new THREE.Group();
+    clonedScene.position.set(-tpl.centerX, -tpl.minY, -tpl.centerZ);
+    inner.add(clonedScene);
+    if (targetWidth && targetDepth) inner.scale.set(targetWidth / tpl.normW, targetHeight / tpl.normH, targetDepth / tpl.normD);
+    else inner.scale.setScalar(targetHeight / tpl.normH);
+    wrap.add(inner);
+    const tint = tintHex != null ? new THREE.Color(tintHex) : null;
+    clonedScene.traverse(child => {
+      if (child.isMesh) {
+        child.castShadow = true; child.receiveShadow = true; child.frustumCulled = false;
+        if (child.material) {
+          const mats = Array.isArray(child.material) ? child.material : [child.material];
+          const cloned = mats.map(orig => {
+            const m = orig.clone();
+            if (tint && m.color) m.color.lerp(tint, 0.58);
+            m.roughness = Math.min(0.82, m.roughness ?? 0.52);
+            m.metalness = Math.max(0.24, m.metalness ?? 0.25);
+            return m;
+          });
+          child.material = Array.isArray(child.material) ? cloned : cloned[0];
+        }
+      }
+    });
+    if (enableAnim && GLB_ANIMS[key] && GLB_ANIMS[key].length > 0) {
+      const mixer = new THREE.AnimationMixer(clonedScene);
+      const idleClip = GLB_ANIMS[key].find(c => /idle|walk|stand/i.test(c.name)) || GLB_ANIMS[key][0];
+      mixer.clipAction(idleClip).play();
+      activeMixers.push(mixer);
+    }
+    return wrap;
+  }
+
+  function buildGrimdarkMiniature3D(u) {
+    const fig = new THREE.Group();
+    const isBoss = u.role === "Chef";
+    fig.scale.setScalar(isBoss ? 1.18 : 1.0);
+    const addM = (geo, mat, x, y, z, rx = 0, ry = 0, rz = 0) => {
+      const m = new THREE.Mesh(geo, mat);
+      m.position.set(x, y, z); m.rotation.set(rx, ry, rz);
+      m.castShadow = true; m.receiveShadow = true; m.userData = { unitId: u.id };
+      fig.add(m); return m;
+    };
+    if (u.faction === "Azur") {
+      const blue = new THREE.MeshStandardMaterial({ color: isBoss ? 0x1b4ef2 : 0x265ce0, metalness: 0.46, roughness: 0.36 });
+      const dark = new THREE.MeshStandardMaterial({ color: 0x1b202b, metalness: 0.65, roughness: 0.42 });
+      const leather = new THREE.MeshStandardMaterial({ color: 0x5c3a21, metalness: 0.12, roughness: 0.78 });
+      const cloth = new THREE.MeshStandardMaterial({ color: 0xdccaa4, metalness: 0.04, roughness: 0.85 });
+      const gold = new THREE.MeshStandardMaterial({ color: 0xe3b34c, metalness: 0.82, roughness: 0.24 });
+      const redSeal = new THREE.MeshStandardMaterial({ color: 0xb82924, metalness: 0.18, roughness: 0.5 });
+      const visor = new THREE.MeshStandardMaterial({ color: 0xff3b30, emissive: 0xff2218, emissiveIntensity: 1.5 });
+      const plasma = new THREE.MeshStandardMaterial({ color: 0x5beeff, emissive: 0x35d8ff, emissiveIntensity: 1.9 });
+      const skin = new THREE.MeshStandardMaterial({ color: 0xd69f7e, metalness: 0.05, roughness: 0.65 });
+
+      addM(new THREE.BoxGeometry(0.26, 0.15, 0.38), blue, -0.20, 0.075, 0.05);
+      addM(new THREE.BoxGeometry(0.26, 0.15, 0.38), blue,  0.20, 0.075, 0.05);
+      addM(new THREE.CylinderGeometry(0.115, 0.17, 0.44, 12), blue, -0.20, 0.35, 0);
+      addM(new THREE.CylinderGeometry(0.115, 0.17, 0.44, 12), blue,  0.20, 0.35, 0);
+      addM(new THREE.CylinderGeometry(0.11, 0.11, 0.12, 10), dark, -0.20, 0.59, 0);
+      addM(new THREE.CylinderGeometry(0.11, 0.11, 0.12, 10), dark,  0.20, 0.59, 0);
+      addM(new THREE.CylinderGeometry(0.13, 0.12, 0.24, 10), blue, -0.20, 0.74, 0);
+      addM(new THREE.CylinderGeometry(0.13, 0.12, 0.24, 10), blue,  0.20, 0.74, 0);
+      addM(new THREE.BoxGeometry(0.52, 0.16, 0.32), blue, 0, 0.88, 0);
+      addM(new THREE.BoxGeometry(0.56, 0.11, 0.36), leather, 0, 0.90, 0);
+      addM(new THREE.BoxGeometry(0.15, 0.12, 0.38), gold, 0, 0.90, 0.01);
+      addM(new THREE.BoxGeometry(0.12, 0.14, 0.12), leather, -0.27, 0.88, 0.14);
+      addM(new THREE.BoxGeometry(0.12, 0.14, 0.12), leather,  0.27, 0.88, 0.14);
+      addM(new THREE.BoxGeometry(0.24, 0.62, 0.04), cloth, 0, 0.56, 0.20);
+      addM(new THREE.BoxGeometry(0.27, 0.60, 0.03), gold, 0, 0.57, 0.19);
+      addM(new THREE.BoxGeometry(0.60, 0.54, 0.40), blue, 0, 1.22, 0);
+      addM(new THREE.BoxGeometry(0.46, 0.11, 0.06), gold, 0, 1.30, 0.21);
+      addM(new THREE.BoxGeometry(0.48, 0.52, 0.28), blue, 0, 1.28, -0.30);
+      addM(new THREE.TorusGeometry(0.13, 0.032, 8, 16), gold, 0, 1.30, -0.45);
+      addM(new THREE.SphereGeometry(0.14, 12, 12), blue, -0.28, 1.48, -0.30);
+      addM(new THREE.SphereGeometry(0.14, 12, 12), blue,  0.28, 1.48, -0.30);
+      addM(new THREE.CylinderGeometry(0.03, 0.03, 0.26, 6), dark, -0.30, 1.66, -0.22);
+      addM(new THREE.BoxGeometry(0.18, 0.12, 0.18), dark, -0.30, 1.80, -0.16);
+      addM(new THREE.BoxGeometry(0.12, 0.06, 0.04), visor, -0.30, 1.80, -0.06);
+      addM(new THREE.SphereGeometry(0.26, 14, 12), blue, -0.43, 1.38, 0);
+      addM(new THREE.SphereGeometry(0.26, 14, 12), blue,  0.43, 1.38, 0);
+      addM(new THREE.TorusGeometry(0.24, 0.035, 8, 18), gold, -0.43, 1.33, 0, Math.PI / 2, 0.35, 0);
+      addM(new THREE.TorusGeometry(0.24, 0.035, 8, 18), gold,  0.43, 1.33, 0, Math.PI / 2, -0.35, 0);
+      addM(new THREE.SphereGeometry(0.045, 8, 8), redSeal, 0.62, 1.32, 0.10);
+      addM(new THREE.BoxGeometry(0.05, 0.24, 0.03), cloth, 0.63, 1.18, 0.10, 0, 0, 0.14);
+      addM(new THREE.CylinderGeometry(0.16, 0.18, 0.10, 12), blue, 0, 1.54, 0);
+      if (isBoss) {
+        addM(new THREE.SphereGeometry(0.16, 14, 12), skin, 0, 1.69, 0.02);
+        addM(new THREE.SphereGeometry(0.165, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.52), dark, 0, 1.72, -0.01);
+        addM(new THREE.TorusGeometry(0.25, 0.03, 8, 20), gold, 0, 1.84, -0.08);
+      } else {
+        addM(new THREE.SphereGeometry(0.19, 14, 12), blue, 0, 1.68, 0.02);
+        addM(new THREE.BoxGeometry(0.18, 0.12, 0.16), blue, 0, 1.62, 0.14);
+        addM(new THREE.BoxGeometry(0.20, 0.048, 0.06), visor, 0, 1.69, 0.18);
+      }
+      addM(new THREE.CylinderGeometry(0.095, 0.09, 0.48, 8), blue,  0.38, 1.14, 0.18, Math.PI / 3, 0, 0);
+      addM(new THREE.CylinderGeometry(0.095, 0.09, 0.48, 8), blue, -0.38, 1.14, 0.18, Math.PI / 3, 0, 0);
+      if (u.weapon === "plasma") {
+        addM(new THREE.BoxGeometry(0.16, 0.20, 0.86), dark, 0.30, 1.14, 0.58);
+        addM(new THREE.BoxGeometry(0.13, 0.09, 0.44), plasma, 0.30, 1.25, 0.60);
+        addM(new THREE.BoxGeometry(0.28, 0.30, 0.36), blue, -0.40, 1.10, 0.38);
+        addM(new THREE.BoxGeometry(0.30, 0.06, 0.38), gold, -0.40, 1.20, 0.38);
+      } else if (u.role === "Assaut" || u.role === "Briseur") {
+        addM(new THREE.BoxGeometry(0.13, 0.18, 0.62), dark, 0.32, 1.12, 0.46);
+        addM(new THREE.BoxGeometry(0.08, 0.15, 0.86), gold, -0.40, 1.14, 0.60, -0.25, 0, 0);
+      } else {
+        addM(new THREE.BoxGeometry(0.16, 0.22, 0.82), dark, 0.14, 1.12, 0.48, 0, -0.18, 0);
+        addM(new THREE.BoxGeometry(0.09, 0.09, 0.34), dark, 0.14, 1.28, 0.44, 0, -0.18, 0);
+        addM(new THREE.CylinderGeometry(0.038, 0.038, 0.24, 8), gold, 0.08, 1.14, 0.92, Math.PI / 2, 0, 0);
+      }
+    } else if (u.faction === "Viride") {
+      const olive = new THREE.MeshStandardMaterial({ color: 0x6f8236, metalness: 0.32, roughness: 0.62 });
+      const rust = new THREE.MeshStandardMaterial({ color: 0x7a5730, metalness: 0.55, roughness: 0.55 });
+      const dark = new THREE.MeshStandardMaterial({ color: 0x26291e, metalness: 0.5, roughness: 0.65 });
+      const toxic = new THREE.MeshStandardMaterial({ color: 0xd4ff42, emissive: 0x9ce014, emissiveIntensity: 1.5 });
+      addM(new THREE.CylinderGeometry(0.14, 0.16, 0.58, 10), olive, -0.20, 0.30, 0);
+      addM(new THREE.CylinderGeometry(0.14, 0.16, 0.58, 10), olive,  0.20, 0.30, 0);
+      addM(new THREE.SphereGeometry(0.36, 14, 12), olive, 0, 0.96, 0.04);
+      addM(new THREE.BoxGeometry(0.60, 0.46, 0.40), olive, 0, 1.12, -0.02);
+      addM(new THREE.BoxGeometry(0.52, 0.50, 0.28), dark, 0, 1.16, -0.30);
+      addM(new THREE.CylinderGeometry(0.06, 0.08, 0.38, 8), rust, -0.22, 1.50, -0.30, -0.2, 0, 0.18);
+      addM(new THREE.CylinderGeometry(0.06, 0.08, 0.38, 8), rust,  0.22, 1.50, -0.30, -0.2, 0, -0.18);
+      addM(new THREE.SphereGeometry(0.27, 12, 12), olive, -0.43, 1.24, 0);
+      addM(new THREE.SphereGeometry(0.27, 12, 12), olive,  0.43, 1.24, 0);
+      addM(new THREE.ConeGeometry(0.055, 0.26, 6), rust, -0.52, 1.46, 0, 0, 0, 0.45);
+      addM(new THREE.ConeGeometry(0.055, 0.26, 6), rust,  0.52, 1.46, 0, 0, 0, -0.45);
+      addM(new THREE.CylinderGeometry(0.18, 0.20, 0.30, 12), olive, 0, 1.52, 0.04);
+      addM(new THREE.ConeGeometry(0.05, 0.30, 6), rust, 0, 1.78, 0.04);
+      addM(new THREE.SphereGeometry(0.06, 8, 8), toxic, 0, 1.54, 0.21);
+      if (u.weapon === "flail") {
+        addM(new THREE.CylinderGeometry(0.04, 0.04, 1.05, 8), rust, 0.34, 1.04, 0.54, Math.PI / 2.2, 0, -0.25);
+        for (const [bx, by, bz] of [[0.52, 0.96, 1.02], [0.32, 0.78, 1.12], [0.16, 1.10, 1.08]]) addM(new THREE.DodecahedronGeometry(0.15, 0), rust, bx, by, bz);
+      } else {
+        addM(new THREE.BoxGeometry(0.16, 0.22, 0.76), dark, 0.20, 0.98, 0.46);
+        addM(new THREE.BoxGeometry(0.06, 0.22, 0.66), rust, -0.36, 0.96, 0.48, -0.2, 0, 0);
+      }
+    } else if (u.faction === "Carapace") {
+      const chitin = new THREE.MeshStandardMaterial({ color: 0x5c2399, metalness: 0.35, roughness: 0.38 });
+      const bone = new THREE.MeshStandardMaterial({ color: 0xe6dbc4, metalness: 0.1, roughness: 0.55 });
+      const eye = new THREE.MeshStandardMaterial({ color: 0xa6ff3b, emissive: 0x7be815, emissiveIntensity: 1.6 });
+      addM(new THREE.CapsuleGeometry(0.20, 0.66, 6, 12), bone, 0, 0.56, 0.02, Math.PI / 2.4, 0, 0);
+      for (let i = 0; i < 4; i++) addM(new THREE.BoxGeometry(0.42 - i * 0.05, 0.14, 0.26), chitin, 0, 0.76 - i * 0.05, 0.28 - i * 0.22, -0.22, 0, 0);
+      addM(new THREE.ConeGeometry(0.20, 0.58, 8), chitin, 0, 0.94, 0.52, Math.PI / 2.2, 0, 0);
+      addM(new THREE.SphereGeometry(0.045, 8, 8), eye, -0.09, 0.90, 0.64);
+      addM(new THREE.SphereGeometry(0.045, 8, 8), eye,  0.09, 0.90, 0.64);
+      for (const sx of [-1, 1]) {
+        addM(new THREE.CylinderGeometry(0.055, 0.04, 0.60, 6), bone, sx * 0.26, 0.28, -0.12, 0.25, 0, sx * 0.35);
+        addM(new THREE.CylinderGeometry(0.055, 0.04, 0.60, 6), bone, sx * 0.28, 0.30,  0.22, -0.25, 0, sx * 0.35);
+        addM(new THREE.ConeGeometry(0.06, 0.72, 6), bone, sx * 0.32, 0.74, 0.62, Math.PI / 2.8, 0, -sx * 0.28);
+      }
+      addM(new THREE.ConeGeometry(0.09, 0.85, 7), chitin, 0, 0.70, -0.68, -Math.PI / 2.6, 0, 0);
+    } else {
+      const steel = new THREE.MeshStandardMaterial({ color: 0x627082, metalness: 0.75, roughness: 0.32 });
+      const dark = new THREE.MeshStandardMaterial({ color: 0x1e242e, metalness: 0.7, roughness: 0.4 });
+      const gold = new THREE.MeshStandardMaterial({ color: 0xdca84a, metalness: 0.82, roughness: 0.28 });
+      const amber = new THREE.MeshStandardMaterial({ color: 0xffa638, emissive: 0xff7b00, emissiveIntensity: 1.7 });
+      addM(new THREE.BoxGeometry(0.28, 0.62, 0.34), steel, -0.22, 0.32, 0);
+      addM(new THREE.BoxGeometry(0.28, 0.62, 0.34), steel,  0.22, 0.32, 0);
+      addM(new THREE.BoxGeometry(0.76, 0.66, 0.52), steel, 0, 1.00, 0);
+      addM(new THREE.BoxGeometry(0.68, 0.24, 0.48), steel, 0, 1.48, -0.02);
+      addM(new THREE.BoxGeometry(0.34, 0.44, 0.48), steel, -0.52, 1.24, 0);
+      addM(new THREE.BoxGeometry(0.34, 0.44, 0.48), steel,  0.52, 1.24, 0);
+      addM(new THREE.BoxGeometry(0.28, 0.24, 0.26), dark, 0, 1.32, 0.16);
+      addM(new THREE.BoxGeometry(0.24, 0.06, 0.06), amber, 0, 1.34, 0.29);
+      addM(new THREE.BoxGeometry(0.22, 0.22, 0.88), dark, 0.46, 1.00, 0.48);
+      addM(new THREE.CylinderGeometry(0.04, 0.04, 0.55, 8), steel, 0.41, 1.03, 0.96, Math.PI / 2, 0, 0);
+      addM(new THREE.CylinderGeometry(0.04, 0.04, 0.55, 8), steel, 0.51, 1.03, 0.96, Math.PI / 2, 0, 0);
+      addM(new THREE.BoxGeometry(0.12, 0.66, 0.46), steel, -0.52, 0.94, 0.34, 0, 0.35, 0);
+      if (isBoss) addM(new THREE.TorusGeometry(0.22, 0.03, 8, 18), gold, 0, 1.72, -0.04);
+    }
+    return fig;
+  }
+
+  function build3DTerrain() {
+    terrainGroup.clear();
+    for (const t of TERRAIN) {
+      const g = new THREE.Group();
+      g.position.copy(boardTo3D(t.x, t.z, 0)); g.rotation.y = -(t.rot || 0);
+      const isFan = t.kind === "fan_barricade";
+      const core = new THREE.Mesh(new THREE.BoxGeometry(t.w, t.h, t.d), new THREE.MeshStandardMaterial({ color: isFan ? 0x9b948b : 0x6c635b, roughness: isFan ? 0.65 : 0.88, metalness: isFan ? 0.42 : 0.18 }));
+      core.position.y = t.h / 2; core.castShadow = true; core.receiveShadow = true;
+      g.add(core);
+      if (isFan) {
+        const vent = cloneTintedModel("fan", 0x3b3532, Math.min(t.h * 0.72, 1.35));
+        if (vent) { vent.position.set(0, t.h * 0.18, 0); if (t.d > t.w) vent.rotation.y = Math.PI / 2; g.add(vent); }
+        const trim = new THREE.Mesh(new THREE.BoxGeometry(t.w + 0.06, 0.12, t.d + 0.06), new THREE.MeshStandardMaterial({ color: 0xe0ae53, metalness: 0.6, roughness: 0.4 }));
+        trim.position.y = t.h + 0.05; g.add(trim);
+      } else {
+        const ruin = cloneTintedModel("ruin", 0x776c63, t.h, Math.max(t.w, t.d) * 0.96, Math.min(t.w, t.d) * 1.15);
+        if (ruin) { if (t.d > t.w) ruin.rotation.y = Math.PI / 2; g.add(ruin); }
+      }
+      terrainGroup.add(g);
+    }
+  }
+
+  const objectiveVisuals = [];
+  function build3DObjectives() {
+    objectiveGroup.clear(); objectiveVisuals.length = 0;
+    for (const obj of BOARD.objectives) {
+      const g = new THREE.Group(); g.position.copy(boardTo3D(obj.x, obj.z, 0.02));
+      const pad = cloneTintedModel("obj", 0xe0ae53, 0.55);
+      if (pad) g.add(pad);
+      const ring = new THREE.Mesh(new THREE.RingGeometry(2.86, 3.0, 48), new THREE.MeshBasicMaterial({ color: 0xe0ae53, side: THREE.DoubleSide, transparent: true, opacity: 0.72 }));
+      ring.rotation.x = -Math.PI / 2; ring.position.y = 0.03; g.add(ring);
+      const disc = new THREE.Mesh(new THREE.CircleGeometry(2.86, 48), new THREE.MeshBasicMaterial({ color: 0xe0ae53, side: THREE.DoubleSide, transparent: true, opacity: 0.11 }));
+      disc.rotation.x = -Math.PI / 2; disc.position.y = 0.02; g.add(disc);
+      objectiveGroup.add(g); objectiveVisuals.push({ obj, ring, disc });
+    }
+  }
+
+  function makeBadge(text, colorStr) {
+    const c = document.createElement("canvas"); c.width = 160; c.height = 44;
+    const g = c.getContext("2d");
+    g.fillStyle = "rgba(10,12,18,0.82)"; g.fillRect(4, 4, 152, 36);
+    g.strokeStyle = colorStr; g.lineWidth = 3; g.strokeRect(4, 4, 152, 36);
+    g.fillStyle = "#ffffff"; g.font = "bold 20px system-ui"; g.textAlign = "center"; g.textBaseline = "middle";
+    g.fillText(text, 80, 23);
+    const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false }));
+    sp.scale.set(2.3, 0.63, 1); return sp;
+  }
+
+  const unitMeshes = new Map(), activeBeams = [];
+  function rebuildUnits() {
+    unitsGroup.clear(); unitMeshes.clear(); activeMixers.length = 0;
+    const styleMode = document.getElementById("style-sel").value;
+    for (const u of G.units) {
+      const g = new THREE.Group();
+      g.position.copy(boardTo3D(u.x, u.z, 0));
+      g.lookAt(boardTo3D(BOARD.w / 2, BOARD.h / 2, 0));
+      g.userData = { unitId: u.id };
+      const meta = FACTION_META[u.faction];
+      const rad = Math.max(0.62, (u.base_mm / 25.4) * 0.58);
+      const base = new THREE.Mesh(new THREE.CylinderGeometry(rad, rad * 1.10, 0.22, 24), new THREE.MeshStandardMaterial({ color: u.faction === "Carapace" ? 0x222229 : meta.hex, roughness: 0.48, metalness: 0.35 }));
+      base.position.y = 0.11; base.castShadow = true; base.receiveShadow = true; base.userData = { unitId: u.id }; g.add(base);
+      const targetH = u.role === "Chef" ? 2.55 : u.faction === "Carapace" ? 1.65 : 2.15;
+      let body = styleMode === "glb" ? cloneTintedModel(meta.modelKey, meta.hex, targetH, null, null, true) : null;
+      if (!body) body = buildGrimdarkMiniature3D(u);
+      body.position.y = 0.22; body.traverse(c => { c.userData = { unitId: u.id }; }); g.add(body);
+      const selRing = new THREE.Mesh(new THREE.RingGeometry(rad * 1.16, rad * 1.44, 32), new THREE.MeshBasicMaterial({ color: 0xffd47a, side: THREE.DoubleSide, transparent: true, opacity: 0.9 }));
+      selRing.rotation.x = -Math.PI / 2; selRing.position.y = 0.05; selRing.visible = false; g.add(selRing);
+      const owRing = new THREE.Mesh(new THREE.RingGeometry(rad * 1.46, rad * 1.68, 32), new THREE.MeshBasicMaterial({ color: 0x59d8ff, side: THREE.DoubleSide, transparent: true, opacity: 0.85 }));
+      owRing.rotation.x = -Math.PI / 2; owRing.position.y = 0.06; owRing.visible = false; g.add(owRing);
+      const badge = makeBadge(`${u.id} ${u.hp}/${u.w}`, meta.text);
+      badge.position.y = targetH + 0.72; g.add(badge);
+      const hitCyl = new THREE.Mesh(new THREE.CylinderGeometry(rad * 1.25, rad * 1.25, targetH + 0.5, 12), new THREE.MeshBasicMaterial({ visible: false }));
+      hitCyl.position.y = (targetH + 0.5) / 2; hitCyl.userData = { unitId: u.id }; g.add(hitCyl);
+      unitsGroup.add(g);
+      unitMeshes.set(u.id, { group: g, body, selRing, owRing, badge, targetPos: g.position.clone(), rad, targetH, phase: Math.random() * 6.28 });
+    }
+  }
+
+  function refresh() {
+    for (const u of G.units) {
+      const rec = unitMeshes.get(u.id); if (!rec) continue;
+      rec.group.visible = u.alive; if (!u.alive) continue;
+      rec.targetPos.copy(boardTo3D(u.x, u.z, 0));
+      const isSel = u.id === G.selectedId, isReady = u.faction === currentFaction() && !u.acted;
+      rec.selRing.visible = isSel || isReady;
+      rec.selRing.material.color.setHex(isSel ? 0xffd47a : 0xffffff);
+      rec.selRing.material.opacity = isSel ? 0.95 : 0.42;
+      rec.owRing.visible = u.overwatch;
+      rec.group.remove(rec.badge);
+      rec.badge = makeBadge(`${u.id} ${u.hp}/${u.w}${(u.overwatch ? "⚡" : "") + (u.shaken ? "⚠️" : "") + (inCover(u) ? "🛡️" : "")}`, FACTION_META[u.faction].text);
+      rec.badge.position.y = rec.targetH + 0.72; rec.group.add(rec.badge);
+    }
+    for (const ov of objectiveVisuals) {
+      const counts = G.factions.map(f => ({ f, oc: G.units.filter(u => u.alive && u.faction === f && dist(u, ov.obj) <= 3.0).reduce((s, u) => s + unitOC(u), 0) })).sort((a, b) => b.oc - a.oc);
+      const owner = counts[0].oc > 0 && (counts.length === 1 || counts[0].oc > counts[1].oc) ? counts[0].f : null;
+      const hex = owner ? FACTION_META[owner].hex : 0xe0ae53;
+      ov.ring.material.color.setHex(hex); ov.disc.material.color.setHex(hex);
+    }
+    overlayGroup.clear();
+    const sel = activeUnit();
+    if (sel) {
+      const sp = boardTo3D(sel.x, sel.z, 0.08);
+      if (G.action === "move" && !sel.moved && sel.apLeft > 0) {
+        const mRing = new THREE.Mesh(new THREE.RingGeometry(sel.m - 0.14, sel.m, 64), new THREE.MeshBasicMaterial({ color: 0x4dd48d, side: THREE.DoubleSide, transparent: true, opacity: 0.85 }));
+        mRing.rotation.x = -Math.PI / 2; mRing.position.copy(sp); overlayGroup.add(mRing);
+      }
+      if (G.action === "shoot" && !sel.fought && sel.apLeft > 0) {
+        const rRing = new THREE.Mesh(new THREE.RingGeometry(sel.rng - 0.12, sel.rng, 72), new THREE.MeshBasicMaterial({ color: 0xe0ae53, side: THREE.DoubleSide, transparent: true, opacity: 0.5 }));
+        rRing.rotation.x = -Math.PI / 2; rRing.position.copy(sp); overlayGroup.add(rRing);
+        for (const e of enemiesOf(sel.faction)) {
+          if (dist(sel, e) <= sel.rng && hasLoS(sel, e)) {
+            overlayGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([boardTo3D(sel.x, sel.z, 1.35), boardTo3D(e.x, e.z, 1.35)]), new THREE.LineBasicMaterial({ color: e.id === hoverUnitId ? 0x59d8ff : 0x4dd48d })));
+          }
+        }
+      }
+      if (G.action === "melee" && !sel.fought && sel.apLeft > 0) {
+        const aRing = new THREE.Mesh(new THREE.RingGeometry(2.35, 2.5, 48), new THREE.MeshBasicMaterial({ color: 0xeb5850, side: THREE.DoubleSide, transparent: true, opacity: 0.85 }));
+        aRing.rotation.x = -Math.PI / 2; aRing.position.copy(sp); overlayGroup.add(aRing);
+      }
+    }
+  }
+
+  const raycaster = new THREE.Raycaster(), pointerNDC = new THREE.Vector2();
+  let downPt = { x: 0, y: 0 };
+  const updateNDC = e => {
+    const r = renderer.domElement.getBoundingClientRect();
+    pointerNDC.x = ((e.clientX - r.left) / r.width) * 2 - 1;
+    pointerNDC.y = -((e.clientY - r.top) / r.height) * 2 + 1;
+  };
+  const raycastUnit = () => {
+    raycaster.setFromCamera(pointerNDC, camera);
+    for (const h of raycaster.intersectObjects(unitsGroup.children, true)) {
+      let o = h.object; while (o) { if (o.userData && o.userData.unitId) return o.userData.unitId; o = o.parent; }
+    }
+    return null;
+  };
+  renderer.domElement.addEventListener("pointermove", e => {
+    if (!G) return; updateNDC(e);
+    const uid = raycastUnit();
+    if (uid !== hoverUnitId) { hoverUnitId = uid; updateHoverPreview(); refresh(); }
+  });
+  renderer.domElement.addEventListener("pointerdown", e => { downPt = { x: e.clientX, y: e.clientY }; });
+  renderer.domElement.addEventListener("pointerup", e => {
+    if (!G || Math.hypot(e.clientX - downPt.x, e.clientY - downPt.y) > 9) return;
+    if (G.over || G.isAI[currentFaction()]) return;
+    updateNDC(e);
+    const uid = raycastUnit();
+    if (uid) { selectUnitById(uid); return; }
+    raycaster.setFromCamera(pointerNDC, camera);
+    const hits = raycaster.intersectObject(groundMesh, false);
+    if (hits.length) { const bp = worldToBoard(hits[0].point); tryMoveSelectedTo(bp.x, bp.z); }
+  });
+
+  function resize() {
+    const w = stageWrap.clientWidth || 360, h = stageWrap.clientHeight || 360;
+    camera.aspect = w / h; camera.updateProjectionMatrix(); renderer.setSize(w, h);
+  }
+  window.addEventListener("resize", resize); resize();
+
+  const clock = new THREE.Clock();
+  renderer.setAnimationLoop(() => {
+    const dt = Math.min(clock.getDelta(), 0.05), now = performance.now();
+    for (const m of activeMixers) m.update(dt);
+    for (const rec of unitMeshes.values()) {
+      rec.group.position.lerp(rec.targetPos, 0.16);
+      if (rec.body) rec.body.position.y = 0.22 + Math.sin(now * 0.0025 + rec.phase) * 0.03;
+    }
+    for (let i = activeBeams.length - 1; i >= 0; i--) {
+      const b = activeBeams[i], age = now - b.t0;
+      if (age > 1100) { fxGroup.remove(b.cyl, b.flash, b.sp); activeBeams.splice(i, 1); }
+      else { const a = 1 - age / 1100; b.cyl.material.opacity = a; b.flash.scale.setScalar(1 + (1 - a) * 1.4); b.flash.material.opacity = a; b.sp.position.y += 0.012; }
+    }
+    if (!renderer.xr.isPresenting) controls.update();
+    renderer.render(scene, camera);
+  });
+
+  build3DTerrain(); build3DObjectives();
+
+  // Charge les 7 GLB Quaternius CC0 en arrière-plan sans JAMAIS bloquer le démarrage mobile !
+  const loader = new GLTFLoader();
+  const glbPromise = Promise.all(Object.entries(MODEL_URLS).map(async ([key, url]) => {
+    try {
+      const gltf = await loader.loadAsync(url);
+      const root = gltf.scene; root.updateMatrixWorld(true);
+      const box = new THREE.Box3().setFromObject(root), size = new THREE.Vector3(), center = new THREE.Vector3();
+      box.getSize(size); box.getCenter(center);
+      GLB_CACHE[key] = { scene: root, minY: box.min.y, centerX: center.x, centerZ: center.z, normH: Math.max(size.y, 0.0005), normW: Math.max(size.x, 0.0005), normD: Math.max(size.z, 0.0005) };
+      GLB_ANIMS[key] = gltf.animations || [];
+    } catch { GLB_CACHE[key] = null; GLB_ANIMS[key] = []; }
+  })).then(() => {
+    const cnt = Object.values(GLB_CACHE).filter(Boolean).length;
+    document.getElementById("asset-badge").textContent = `Three.js r172 WebGL (MIT) · Grimdark 3D + Quaternius CC0 (${cnt}/7)`;
+    build3DTerrain(); build3DObjectives();
+    if (document.getElementById("style-sel").value === "glb" && G) { rebuildUnits(); refresh(); }
+  });
+
+  return {
+    name: "Three.js r172 WebGL (MIT)",
+    glbPromise,
+    rebuildUnits,
+    refresh,
+    lookAt: (id, tx, tz) => { const m = unitMeshes.get(id); if (m) m.group.lookAt(boardTo3D(tx, tz, 0)); },
+    spawnBeam: (att, def, colorHex, labelText) => {
+      const p1 = boardTo3D(att.x, att.z, 1.45), p2 = boardTo3D(def.x, def.z, 1.25);
+      const cyl = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, p1.distanceTo(p2), 8), new THREE.MeshBasicMaterial({ color: colorHex, transparent: true, opacity: 0.95 }));
+      cyl.position.copy(p1).lerp(p2, 0.5); cyl.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), p2.clone().sub(p1).normalize()); fxGroup.add(cyl);
+      const flash = new THREE.Mesh(new THREE.SphereGeometry(0.42, 12, 12), new THREE.MeshBasicMaterial({ color: colorHex, transparent: true, opacity: 0.9 }));
+      flash.position.copy(p2); fxGroup.add(flash);
+      const sp = makeBadge(labelText, "#" + colorHex.toString(16).padStart(6, "0")); sp.position.copy(p2).add(new THREE.Vector3(0, 1.4, 0)); fxGroup.add(sp);
+      activeBeams.push({ cyl, flash, sp, t0: performance.now() });
+    },
+    setCam: mode => {
+      if (mode === "top") { camera.position.set(0, 32, 0.01); controls.target.set(0, 0, 0); }
+      else if (mode === "pov" || mode === "closeup") {
+        const cap = (mode === "closeup" ? G.units.find(x => x.id === "az-6") : activeUnit()) || G.units.find(x => x.alive);
+        if (cap) {
+          const p = boardTo3D(cap.x, cap.z, 1.35);
+          if (mode === "closeup") { camera.position.set(p.x - 1.9, p.y + 1.15, p.z - 3.3); controls.target.set(p.x, p.y - 0.1, p.z); }
+          else { camera.position.set(p.x - 4.2, p.y + 2.4, p.z + 4.8); controls.target.set(p.x, 1.1, p.z); }
+        }
+      } else { camera.position.set(0, BROWSER_PROFILE.mobile ? 26 : 22, BROWSER_PROFILE.mobile ? 24 : 23); controls.target.set(0, 0.4, 0); }
+      controls.update();
+    },
+    launchXR: async () => {
+      if (!navigator.xr) { toast("WebXR absent sur ce navigateur — ouvrez en HTTPS sur Meta Quest 3S."); return; }
+      const mode = (await navigator.xr.isSessionSupported("immersive-ar").catch(() => false)) ? "immersive-ar"
+        : (await navigator.xr.isSessionSupported("immersive-vr").catch(() => false)) ? "immersive-vr" : null;
+      if (!mode) { toast("Aucun casque WebXR connecté."); return; }
+      try {
+        const session = await navigator.xr.requestSession(mode, { optionalFeatures: ["local-floor", "bounded-floor", "hand-tracking"] });
+        tableRoot.scale.setScalar(0.0254); tableRoot.position.set(0, 0.76, -0.75);
+        session.addEventListener("end", () => { tableRoot.scale.setScalar(1); tableRoot.position.set(0, 0, 0); });
+        renderer.xr.setSession(session);
+        toast(`Session WebXR ${mode} active sur Meta Quest 3S !`);
+      } catch (err) { toast("Erreur WebXR : " + err.message); }
+    },
+    qaInfo: () => ({
+      engine: "threejs_webgl",
+      style: document.getElementById("style-sel").value,
+      preset: document.getElementById("preset-sel").value,
+      unitsCount: G.units.length,
+      visibleUnits: Array.from(unitMeshes.values()).filter(r => r.group.visible && r.body && r.body.children.length > 0).length,
+      glbLoaded: Object.values(GLB_CACHE).filter(Boolean).length,
+      mixers: activeMixers.length
+    })
+  };
+}
+
+// =========================================================================
+// MOTEUR B : MOTEUR 3D PERSPECTIVE AUTONOME (0 DÉPENDANCE · APERÇU MOBILE / SRCDOC)
+// =========================================================================
+function createEmbedded3DEngine() {
+  const stageWrap = document.getElementById("stage-wrap");
+  const cv = document.createElement("canvas");
+  stageWrap.appendChild(cv);
+  const ctx = cv.getContext("2d");
+  const cam = { yaw: 0.42, pitch: 0.72, dist: 34, cx: 0, cz: 0 };
+  const beams = [];
+  let cw = 360, ch = 400;
+
+  function resize() {
+    const r = stageWrap.getBoundingClientRect();
+    cw = Math.max(240, r.width); ch = Math.max(240, r.height);
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    cv.width = Math.floor(cw * dpr); cv.height = Math.floor(ch * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  window.addEventListener("resize", resize); resize();
+
+  function proj(bx, by, bz) {
+    const x = bx - BOARD.w / 2 - cam.cx, y = by, z = bz - BOARD.h / 2 - cam.cz;
+    const cy = Math.cos(cam.yaw), sy = Math.sin(cam.yaw);
+    const cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch);
+    const rx = x * cy - z * sy;
+    const rz1 = x * sy + z * cy;
+    const ry = y * cp - rz1 * sp;
+    const rz = y * sp + rz1 * cp + cam.dist;
+    const fov = Math.min(cw, ch) * 1.15;
+    const sc = fov / Math.max(2.5, rz);
+    return { sx: cw / 2 + rx * sc, sy: ch / 2 - ry * sc, depth: rz, sc };
+  }
+
+  function screenToBoard(px, py) {
+    // Recherche rapide par descente de coordonnées sur y=0
+    let bestX = BOARD.w / 2, bestZ = BOARD.h / 2, step = 6;
+    for (let it = 0; it < 6; it++) {
+      let bestD = Infinity, nx = bestX, nz = bestZ;
+      for (let ix = -2; ix <= 2; ix++) for (let iz = -2; iz <= 2; iz++) {
+        const tx = Math.max(0, Math.min(BOARD.w, bestX + ix * step));
+        const tz = Math.max(0, Math.min(BOARD.h, bestZ + iz * step));
+        const p = proj(tx, 0, tz);
+        const d = Math.hypot(p.sx - px, p.sy - py);
+        if (d < bestD) { bestD = d; nx = tx; nz = tz; }
+      }
+      bestX = nx; bestZ = nz; step *= 0.42;
+    }
+    return { x: bestX, z: bestZ };
+  }
+
+  function drawPoly(pts, fill, stroke, lw = 1) {
+    ctx.beginPath();
+    pts.forEach((p, i) => i === 0 ? ctx.moveTo(p.sx, p.sy) : ctx.lineTo(p.sx, p.sy));
+    ctx.closePath();
+    if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+    if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.stroke(); }
+  }
+
+  function drawBox3D(cx, cz, w, d, h, rot, topCol, sideCol, trimCol) {
+    const cr = Math.cos(rot || 0), sr = Math.sin(rot || 0);
+    const corners = [[-w/2,-d/2],[w/2,-d/2],[w/2,d/2],[-w/2,d/2]].map(([lx, lz]) => [cx + lx*cr - lz*sr, cz + lx*sr + lz*cr]);
+    const bot = corners.map(([x, z]) => proj(x, 0, z));
+    const top = corners.map(([x, z]) => proj(x, h, z));
+    const faces = [];
+    for (let i = 0; i < 4; i++) {
+      const j = (i + 1) % 4;
+      const depth = (bot[i].depth + bot[j].depth + top[i].depth + top[j].depth) * 0.25;
+      faces.push({ depth, pts: [bot[i], bot[j], top[j], top[i]], col: sideCol });
+    }
+    faces.sort((a, b) => b.depth - a.depth);
+    for (const f of faces) drawPoly(f.pts, f.col, "rgba(18,12,10,0.65)", 1);
+    drawPoly(top, topCol, trimCol || "rgba(220,205,190,0.45)", trimCol ? 2 : 1);
+  }
+
+  function drawCharacter3D(u) {
+    const p0 = proj(u.x, 0.05, u.z);
+    const pTop = proj(u.x, u.role === "Chef" ? 2.6 : 2.1, u.z);
+    const hPx = Math.max(16, p0.sy - pTop.sy);
+    const rPx = Math.max(9, ((u.base_mm / 25.4) * 0.56) * p0.sc);
+    const isSel = u.id === G.selectedId, isReady = u.faction === currentFaction() && !u.acted;
+    const meta = FACTION_META[u.faction];
+
+    // Ombre + anneaux sélection / Overwatch
+    ctx.beginPath(); ctx.ellipse(p0.sx + rPx * 0.28, p0.sy + rPx * 0.12, rPx * 1.1, rPx * 0.55, 0, 0, Math.PI * 2);
+    ctx.fillStyle = "rgba(8,3,2,0.52)"; ctx.fill();
+    if (u.overwatch) {
+      ctx.beginPath(); ctx.ellipse(p0.sx, p0.sy, rPx * 1.55, rPx * 0.8, 0, 0, Math.PI * 2);
+      ctx.strokeStyle = "#59d8ff"; ctx.lineWidth = 2; ctx.setLineDash([4, 3]); ctx.stroke(); ctx.setLineDash([]);
+    }
+    if (isSel || isReady) {
+      ctx.beginPath(); ctx.ellipse(p0.sx, p0.sy, rPx * 1.32, rPx * 0.68, 0, 0, Math.PI * 2);
+      ctx.strokeStyle = isSel ? "#ffd47a" : "rgba(255,255,255,0.6)"; ctx.lineWidth = isSel ? 2.6 : 1.5; ctx.stroke();
+    }
+
+    // Socle 3D biseauté
+    ctx.beginPath(); ctx.ellipse(p0.sx, p0.sy, rPx, rPx * 0.52, 0, 0, Math.PI * 2);
+    ctx.fillStyle = u.faction === "Carapace" ? "#21212a" : meta.color; ctx.fill();
+    ctx.strokeStyle = "#e0ae53"; ctx.lineWidth = 1.2; ctx.stroke();
+
+    // Personnage 3D debout sur le socle (jambières, tabard, plastron, épaulières, casque & arme)
+    const cx = p0.sx, by = p0.sy - rPx * 0.1;
+    const s = hPx / 34;
+    if (u.faction === "Azur") {
+      // Jambières évasées + tabard parchemin
+      ctx.fillStyle = "#2255df";
+      ctx.fillRect(cx - 5.5 * s, by - 12 * s, 4.2 * s, 12 * s);
+      ctx.fillRect(cx + 1.3 * s, by - 12 * s, 4.2 * s, 12 * s);
+      ctx.fillStyle = "#e2cfa6"; ctx.strokeStyle = "#e0ae53"; ctx.lineWidth = 0.8 * s;
+      ctx.fillRect(cx - 2.3 * s, by - 14 * s, 4.6 * s, 11 * s); ctx.strokeRect(cx - 2.3 * s, by - 14 * s, 4.6 * s, 11 * s);
+      // Plastron + épaulières bombées bordées d'or
+      ctx.fillStyle = "#265ce0"; ctx.fillRect(cx - 6.5 * s, by - 24 * s, 13 * s, 12 * s);
+      ctx.fillStyle = "#e3b34c"; ctx.fillRect(cx - 4.5 * s, by - 22 * s, 9 * s, 2.5 * s);
+      ctx.fillStyle = "#1d4ef2"; ctx.strokeStyle = "#e3b34c"; ctx.lineWidth = 1.4 * s;
+      ctx.beginPath(); ctx.arc(cx - 8.5 * s, by - 21 * s, 4.6 * s, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.arc(cx + 8.5 * s, by - 21 * s, 4.6 * s, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      // Tête (découverte + halo doré pour Capitaine, casque + visière rouge pour l'escouade)
+      if (u.role === "Chef") {
+        ctx.strokeStyle = "#ffd47a"; ctx.lineWidth = 1.6 * s;
+        ctx.beginPath(); ctx.arc(cx, by - 31 * s, 5.2 * s, Math.PI, 0); ctx.stroke();
+        ctx.fillStyle = "#d8a080"; ctx.beginPath(); ctx.arc(cx, by - 29 * s, 3.8 * s, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#4fe8ff"; ctx.fillRect(cx + 5 * s, by - 21 * s, 8 * s, 3.2 * s);
+      } else {
+        ctx.fillStyle = "#2b67ff"; ctx.beginPath(); ctx.arc(cx, by - 29 * s, 4.2 * s, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#ff3b30"; ctx.fillRect(cx - 2.8 * s, by - 29.8 * s, 5.6 * s, 1.8 * s);
+        ctx.fillStyle = "#1d222d"; ctx.fillRect(cx + 4 * s, by - 19 * s, 9 * s, 3 * s);
+      }
+    } else if (u.faction === "Viride") {
+      ctx.fillStyle = "#6f8236";
+      ctx.fillRect(cx - 6 * s, by - 12 * s, 5 * s, 12 * s); ctx.fillRect(cx + 1 * s, by - 12 * s, 5 * s, 12 * s);
+      ctx.beginPath(); ctx.ellipse(cx, by - 18 * s, 8.5 * s, 8.5 * s, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = "#a37b42"; ctx.lineWidth = 1.3 * s; ctx.stroke();
+      ctx.fillStyle = "#7c913d"; ctx.beginPath(); ctx.arc(cx, by - 28 * s, 4.6 * s, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#c8a352"; ctx.beginPath(); ctx.moveTo(cx, by - 36 * s); ctx.lineTo(cx - 2.2 * s, by - 31 * s); ctx.lineTo(cx + 2.2 * s, by - 31 * s); ctx.fill();
+      ctx.fillStyle = "#d4ff42"; ctx.beginPath(); ctx.arc(cx, by - 28 * s, 1.6 * s, 0, Math.PI * 2); ctx.fill();
+      if (u.weapon === "flail") {
+        ctx.strokeStyle = "#c9a555"; ctx.lineWidth = 1.6 * s; ctx.beginPath(); ctx.moveTo(cx + 6 * s, by - 18 * s); ctx.lineTo(cx + 15 * s, by - 10 * s); ctx.stroke();
+        ctx.fillStyle = "#9c7c3e"; ctx.beginPath(); ctx.arc(cx + 15 * s, by - 10 * s, 3.2 * s, 0, Math.PI * 2); ctx.fill();
+      }
+    } else if (u.faction === "Carapace") {
+      ctx.strokeStyle = "#ebe0c8"; ctx.lineWidth = 2.4 * s;
+      ctx.beginPath(); ctx.moveTo(cx - 3 * s, by - 8 * s); ctx.lineTo(cx - 11 * s, by - 18 * s);
+      ctx.moveTo(cx + 3 * s, by - 8 * s); ctx.lineTo(cx + 11 * s, by - 18 * s); ctx.stroke();
+      ctx.fillStyle = "#6b2cb5"; ctx.strokeStyle = "#d4adff"; ctx.lineWidth = 1.2 * s;
+      ctx.beginPath(); ctx.ellipse(cx, by - 13 * s, 6.5 * s, 9.5 * s, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#a6ff3b"; ctx.fillRect(cx - 3 * s, by - 17 * s, 2 * s, 2 * s); ctx.fillRect(cx + 1 * s, by - 17 * s, 2 * s, 2 * s);
+    } else {
+      ctx.fillStyle = "#627082"; ctx.strokeStyle = "#dca84a"; ctx.lineWidth = 1.4 * s;
+      ctx.fillRect(cx - 6 * s, by - 12 * s, 5 * s, 12 * s); ctx.fillRect(cx + 1 * s, by - 12 * s, 5 * s, 12 * s);
+      ctx.fillRect(cx - 10 * s, by - 27 * s, 20 * s, 16 * s); ctx.strokeRect(cx - 10 * s, by - 27 * s, 20 * s, 16 * s);
+      ctx.fillStyle = "#ff9c38"; ctx.fillRect(cx - 5 * s, by - 24 * s, 10 * s, 2.5 * s);
+      ctx.fillStyle = "#c8d4e3"; ctx.fillRect(cx + 9 * s, by - 31 * s, 3.5 * s, 12 * s);
+    }
+
+    // Badge PV flottant
+    const byTop = by - 38 * s;
+    const lbl = `${u.id} ${u.hp}/${u.w}`;
+    ctx.font = "bold 10px system-ui"; const tw = ctx.measureText(lbl).width + 10;
+    ctx.fillStyle = "rgba(10,12,18,0.85)"; ctx.fillRect(cx - tw / 2, byTop - 13, tw, 15);
+    ctx.strokeStyle = meta.text; ctx.lineWidth = 1.2; ctx.strokeRect(cx - tw / 2, byTop - 13, tw, 15);
+    ctx.fillStyle = "#fff"; ctx.textAlign = "center"; ctx.fillText(lbl, cx, byTop - 2);
+  }
+
+  function renderFrame() {
+    ctx.clearRect(0, 0, cw, ch);
+    if (!G) return;
+
+    // Plateau 3D martien
+    const bPts = [[0,0],[BOARD.w,0],[BOARD.w,BOARD.h],[0,BOARD.h]].map(([x,z]) => proj(x, 0, z));
+    drawPoly(bPts, "#9c3522", "#e0ae53", 2);
+    for (const wk of BOARD.walkways) {
+      const pts = [
+        [wk.x - wk.w/2, wk.z - wk.d/2], [wk.x + wk.w/2, wk.z - wk.d/2],
+        [wk.x + wk.w/2, wk.z + wk.d/2], [wk.x - wk.w/2, wk.z + wk.d/2]
+      ].map(([x,z]) => proj(x, 0.02, z));
+      drawPoly(pts, "rgba(64,48,38,0.85)", "rgba(25,16,12,0.7)", 1.2);
+    }
+
+    // 3 Objectifs
+    for (const obj of BOARD.objectives) {
+      const pts = [];
+      for (let i = 0; i < 24; i++) { const a = (i / 24) * Math.PI * 2; pts.push(proj(obj.x + Math.cos(a) * 3.0, 0.05, obj.z + Math.sin(a) * 3.0)); }
+      drawPoly(pts, "rgba(224,174,83,0.14)", "#e0ae53", 1.5);
+    }
+
+    // Halo action unité sélectionnée
+    const sel = activeUnit();
+    if (sel) {
+      if (G.action === "move" && !sel.moved && sel.apLeft > 0) {
+        const pts = []; for (let i = 0; i < 28; i++) { const a = (i/28)*Math.PI*2; pts.push(proj(sel.x + Math.cos(a)*sel.m, 0.06, sel.z + Math.sin(a)*sel.m)); }
+        drawPoly(pts, "rgba(77,212,141,0.16)", "#4dd48d", 2);
+      }
+      if (G.action === "shoot" && !sel.fought && sel.apLeft > 0) {
+        const p1 = proj(sel.x, 1.4, sel.z);
+        for (const e of enemiesOf(sel.faction)) {
+          if (dist(sel, e) <= sel.rng && hasLoS(sel, e)) {
+            const p2 = proj(e.x, 1.4, e.z);
+            ctx.beginPath(); ctx.moveTo(p1.sx, p1.sy); ctx.lineTo(p2.sx, p2.sy);
+            ctx.strokeStyle = "#4dd48d"; ctx.lineWidth = 2; ctx.stroke();
+          }
+        }
+      }
+    }
+
+    // Tri en profondeur (algorithme du peintre) : décors 3D + figurines 3D
+    const items = [];
+    for (const t of TERRAIN) items.push({ kind: "t", depth: proj(t.x, t.h * 0.4, t.z).depth, t });
+    for (const u of G.units) if (u.alive) items.push({ kind: "u", depth: proj(u.x, 0.8, u.z).depth, u });
+    items.sort((a, b) => b.depth - a.depth);
+    for (const it of items) {
+      if (it.kind === "t") {
+        const isFan = it.t.kind === "fan_barricade";
+        drawBox3D(it.t.x, it.t.z, it.t.w, it.t.d, it.t.h, it.t.rot, isFan ? "#b6afa4" : "#7d7269", isFan ? "#7c756c" : "#524a44", isFan ? "#e0ae53" : null);
+      } else drawCharacter3D(it.u);
+    }
+
+    // Faisceaux tirs 3D
+    const now = performance.now();
+    for (let i = beams.length - 1; i >= 0; i--) {
+      const b = beams[i];
+      if (now - b.t0 > 1100) { beams.splice(i, 1); continue; }
+      const p1 = proj(b.x1, 1.4, b.z1), p2 = proj(b.x2, 1.3, b.z2);
+      ctx.beginPath(); ctx.moveTo(p1.sx, p1.sy); ctx.lineTo(p2.sx, p2.sy);
+      ctx.strokeStyle = b.color; ctx.lineWidth = 3; ctx.stroke();
+      ctx.fillStyle = "#fff"; ctx.font = "bold 12px system-ui"; ctx.textAlign = "center";
+      ctx.fillText(b.label, p2.sx, p2.sy - 14);
+    }
+    requestAnimationFrame(renderFrame);
+  }
+  requestAnimationFrame(renderFrame);
+
+  // Contrôles tactiles & souris (1 doigt drag = orbite 3D, tap = jouer, molette/pinch = zoom)
+  let drag = null, down = null;
+  cv.addEventListener("pointerdown", e => { drag = { x: e.clientX, y: e.clientY }; down = { x: e.clientX, y: e.clientY }; });
+  cv.addEventListener("pointermove", e => {
+    if (!drag) return;
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    if (Math.hypot(e.clientX - down.x, e.clientY - down.y) > 8) {
+      cam.yaw -= dx * 0.008;
+      cam.pitch = Math.max(0.25, Math.min(1.45, cam.pitch + dy * 0.006));
+      drag = { x: e.clientX, y: e.clientY };
+    }
+  });
+  cv.addEventListener("pointerup", e => {
+    const moved = down ? Math.hypot(e.clientX - down.x, e.clientY - down.y) : 99;
+    drag = null; down = null;
+    if (moved > 10 || !G || G.over || G.isAI[currentFaction()]) return;
+    const r = cv.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top;
+    let best = null, bestD = 32;
+    for (const u of G.units) {
+      if (!u.alive) continue;
+      const p = proj(u.x, 1.0, u.z);
+      const d = Math.hypot(p.sx - px, p.sy - py);
+      if (d < bestD) { bestD = d; best = u; }
+    }
+    if (best) { selectUnitById(best.id); return; }
+    const bp = screenToBoard(px, py);
+    tryMoveSelectedTo(bp.x, bp.z);
+  });
+  cv.addEventListener("wheel", e => { e.preventDefault(); cam.dist = Math.max(14, Math.min(54, cam.dist + e.deltaY * 0.02)); }, { passive: false });
+
+  document.getElementById("asset-badge").textContent = "Moteur 3D Autonome (0 dépendance · Mode Aperçu Mobile)";
+  return {
+    name: "Moteur 3D Autonome (MIT)",
+    glbPromise: Promise.resolve(),
+    rebuildUnits: () => {},
+    refresh: () => {},
+    lookAt: () => {},
+    spawnBeam: (att, def, hex, label) => beams.push({ x1: att.x, z1: att.z, x2: def.x, z2: def.z, color: "#" + hex.toString(16).padStart(6, "0"), label, t0: performance.now() }),
+    setCam: mode => {
+      if (mode === "top") { cam.yaw = 0; cam.pitch = 1.48; cam.dist = 36; cam.cx = 0; cam.cz = 0; }
+      else if (mode === "pov" || mode === "closeup") {
+        const u = (mode === "closeup" ? G.units.find(x => x.id === "az-6") : activeUnit()) || G.units.find(x => x.alive);
+        if (u) { cam.cx = u.x - BOARD.w / 2; cam.cz = u.z - BOARD.h / 2; cam.pitch = 0.42; cam.dist = 15; }
+      } else { cam.yaw = 0.42; cam.pitch = 0.72; cam.dist = 34; cam.cx = 0; cam.cz = 0; }
+    },
+    launchXR: () => toast("Pour WebXR Meta Quest 3S, ouvrez l'URL LAN/HTTPS (ex. http://172.16.0.13:8080/web/play3d.html)."),
+    qaInfo: () => ({
+      engine: "embedded_3d_canvas",
+      style: "grimdark",
+      preset: document.getElementById("preset-sel").value,
+      unitsCount: G.units.length,
+      visibleUnits: G.units.filter(u => u.alive).length,
+      glbLoaded: 0,
+      mixers: 0
+    })
+  };
+}
+
+// =========================================================================
+// BOOT INTELLIGENT : Three.js WebGL si disponible, sinon Moteur 3D Autonome !
+// =========================================================================
+const qp = new URLSearchParams(location.search);
+if (qp.get("preset") && SETUP_PRESETS[qp.get("preset")]) document.getElementById("preset-sel").value = qp.get("preset");
+if (qp.get("style") && (qp.get("style") === "grimdark" || qp.get("style") === "glb")) document.getElementById("style-sel").value = qp.get("style");
+
+try {
+  if (qp.get("engine") === "embedded") throw new Error("Forced embedded 3D");
+  ENGINE = await tryCreateThreeJSEngine();
+} catch (err) {
+  ENGINE = createEmbedded3DEngine();
+}
+
+document.getElementById("cam-iso").onclick = () => ENGINE.setCam("iso");
+document.getElementById("cam-top").onclick = () => ENGINE.setCam("top");
+document.getElementById("cam-pov").onclick = () => ENGINE.setCam("pov");
+document.getElementById("btn-xr").onclick = () => ENGINE.launchXR();
 document.getElementById("act-move").onclick = () => { G.action = "move"; renderAll(); };
 document.getElementById("act-shoot").onclick = () => { G.action = "shoot"; renderAll(); };
 document.getElementById("act-melee").onclick = () => { G.action = "melee"; renderAll(); };
@@ -1718,73 +1783,16 @@ document.getElementById("btn-drawer").onclick = () => document.getElementById("s
 document.getElementById("btn-reset").onclick = () => resetGame();
 document.getElementById("preset-sel").onchange = () => resetGame();
 document.getElementById("brain-sel").onchange = () => renderAll();
-document.getElementById("style-sel").onchange = () => { build3DUnits(); renderAll(); };
+document.getElementById("style-sel").onchange = () => { if (ENGINE.rebuildUnits) ENGINE.rebuildUnits(); renderAll(); };
 window.closeModal = id => document.getElementById(id).classList.remove("open");
 window.resetGame = resetGame;
 
-function resize3D() {
-  const w = stageWrap.clientWidth || 800, h = stageWrap.clientHeight || 600;
-  camera.aspect = w / h; camera.updateProjectionMatrix();
-  renderer.setSize(w, h);
-}
-window.addEventListener("resize", resize3D);
-resize3D();
-
-const clock = new THREE.Clock();
-// Boucle 60 FPS : animations GLB, respiration figurines, glissement fluide, faisceaux tirs
-renderer.setAnimationLoop(() => {
-  const dt = Math.min(clock.getDelta(), 0.05);
-  const now = performance.now();
-  for (const m of activeMixers) m.update(dt);
-  for (const rec of unitMeshes.values()) {
-    rec.group.position.lerp(rec.targetPos, 0.16);
-    if (rec.body) rec.body.position.y = 0.22 + Math.sin(now * 0.0025 + rec.phase) * 0.03;
-  }
-  for (let i = activeBeams.length - 1; i >= 0; i--) {
-    const b = activeBeams[i], age = now - b.t0;
-    if (age > 1100) {
-      fxGroup.remove(b.cyl, b.flash, b.sp);
-      activeBeams.splice(i, 1);
-    } else {
-      const a = 1 - age / 1100;
-      b.cyl.material.opacity = a;
-      b.flash.scale.setScalar(1 + (1 - a) * 1.4);
-      b.flash.material.opacity = a;
-      b.sp.position.y += 0.012;
-    }
-  }
-  if (!renderer.xr.isPresenting) controls.update();
-  renderer.render(scene, camera);
-});
-
-// Boot asynchrone : charge les 7 GLB Quaternius CC0 puis lance la bataille 3D
-// Paramètres URL utiles pour la QA / partage : ?preset=4p_2h_2ai_coop&style=grimdark|glb&cam=iso|top|pov|closeup
-const qp = new URLSearchParams(location.search);
-if (qp.get("preset") && SETUP_PRESETS[qp.get("preset")]) document.getElementById("preset-sel").value = qp.get("preset");
-if (qp.get("style") && (qp.get("style") === "grimdark" || qp.get("style") === "glb")) document.getElementById("style-sel").value = qp.get("style");
-await loadAllCC0Models();
-build3DTerrain();
-build3DObjectives();
 resetGame();
-if (qp.get("cam") === "top") document.getElementById("cam-top").click();
-else if (qp.get("cam") === "pov") document.getElementById("cam-pov").click();
-else if (qp.get("cam") === "closeup") {
-  // Gros plan héroïque 3/4 face sur Capitaine Azur & son escouade pour QA visuelle
-  const cap = G.units.find(x => x.id === "az-6") || G.units[0];
-  const p = boardTo3D(cap.x, cap.z, 1.35);
-  camera.position.set(p.x - 1.9, p.y + 1.15, p.z - 3.3);
-  controls.target.set(p.x, p.y - 0.1, p.z);
-  controls.update();
-}
+if (qp.get("cam")) ENGINE.setCam(qp.get("cam"));
+await ENGINE.glbPromise;
 window.__QA_READY__ = true;
-window.__QA_INFO__ = () => ({
-  style: document.getElementById("style-sel").value,
-  preset: document.getElementById("preset-sel").value,
-  unitsCount: G.units.length,
-  visibleUnits: Array.from(unitMeshes.values()).filter(r => r.group.visible && r.body && r.body.children.length > 0).length,
-  glbLoaded: Object.values(GLB_CACHE).filter(Boolean).length,
-  mixers: activeMixers.length
-});
+window.__QA_INFO__ = () => ENGINE.qaInfo();
+})();
 </script>
 </body>
 </html>
