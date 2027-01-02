@@ -4,6 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
 <title>OpenGrimdark 3D — Forge Rouge (Three.js MIT · Modèles CC0 Quaternius · IA RL+MCTS · WebXR Quest 3S)</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='11' fill='%23142d8a' stroke='%23e0ae53' stroke-width='2'/%3E%3Cpath d='M7 11h10v3H7z' fill='%23ff3b30'/%3E%3C/svg%3E" />
 <style>
   :root {
     --bg: #0b0c11;
@@ -641,60 +642,92 @@ function buildGrimdarkMiniature3D(u) {
   };
 
   if (u.faction === "Azur") {
-    const blue = new THREE.MeshStandardMaterial({ color: isBoss ? 0x1a4af5 : 0x2458e6, metalness: 0.48, roughness: 0.34 });
-    const dark = new THREE.MeshStandardMaterial({ color: 0x181c26, metalness: 0.62, roughness: 0.45 });
-    const gold = new THREE.MeshStandardMaterial({ color: 0xe3b34c, metalness: 0.82, roughness: 0.25 });
-    const visor = new THREE.MeshStandardMaterial({ color: 0xff3b30, emissive: 0xff2218, emissiveIntensity: 1.4 });
-    const plasma = new THREE.MeshStandardMaterial({ color: 0x5beeff, emissive: 0x35d8ff, emissiveIntensity: 1.8 });
+    const blue = new THREE.MeshStandardMaterial({ color: isBoss ? 0x1b4ef2 : 0x265ce0, metalness: 0.46, roughness: 0.36 });
+    const dark = new THREE.MeshStandardMaterial({ color: 0x1b202b, metalness: 0.65, roughness: 0.42 });
+    const leather = new THREE.MeshStandardMaterial({ color: 0x5c3a21, metalness: 0.12, roughness: 0.78 });
+    const cloth = new THREE.MeshStandardMaterial({ color: 0xdccaa4, metalness: 0.04, roughness: 0.85 });
+    const gold = new THREE.MeshStandardMaterial({ color: 0xe3b34c, metalness: 0.82, roughness: 0.24 });
+    const redSeal = new THREE.MeshStandardMaterial({ color: 0xb82924, metalness: 0.18, roughness: 0.5 });
+    const visor = new THREE.MeshStandardMaterial({ color: 0xff3b30, emissive: 0xff2218, emissiveIntensity: 1.5 });
+    const plasma = new THREE.MeshStandardMaterial({ color: 0x5beeff, emissive: 0x35d8ff, emissiveIntensity: 1.9 });
+    const skin = new THREE.MeshStandardMaterial({ color: 0xd69f7e, metalness: 0.05, roughness: 0.65 });
 
-    // Bottes & jambières blindées
-    addM(new THREE.BoxGeometry(0.24, 0.16, 0.34), blue, -0.18, 0.08, 0.04);
-    addM(new THREE.BoxGeometry(0.24, 0.16, 0.34), blue,  0.18, 0.08, 0.04);
-    addM(new THREE.CylinderGeometry(0.11, 0.13, 0.56, 10), blue, -0.18, 0.42, 0);
-    addM(new THREE.CylinderGeometry(0.11, 0.13, 0.56, 10), blue,  0.18, 0.42, 0);
-    // Bassin & ceinture
-    addM(new THREE.BoxGeometry(0.50, 0.18, 0.30), dark, 0, 0.72, 0);
-    addM(new THREE.BoxGeometry(0.14, 0.10, 0.33), gold, 0, 0.72, 0);
-    // Plastron cuirassé + insigne ailé doré
-    addM(new THREE.BoxGeometry(0.58, 0.54, 0.38), blue, 0, 1.08, 0);
-    addM(new THREE.BoxGeometry(0.42, 0.12, 0.06), gold, 0, 1.14, 0.20);
-    addM(new THREE.BoxGeometry(0.16, 0.18, 0.07), gold, 0, 1.12, 0.21);
-    // Paquetage dorsal à double réacteur
-    addM(new THREE.BoxGeometry(0.48, 0.48, 0.24), blue, 0, 1.16, -0.28);
-    addM(new THREE.SphereGeometry(0.13, 10, 10), dark, -0.26, 1.38, -0.28);
-    addM(new THREE.SphereGeometry(0.13, 10, 10), dark,  0.26, 1.38, -0.28);
-    // Énormes épaulières bombées + bordure or
-    addM(new THREE.SphereGeometry(0.24, 14, 12), blue, -0.40, 1.24, 0);
-    addM(new THREE.SphereGeometry(0.24, 14, 12), blue,  0.40, 1.24, 0);
-    addM(new THREE.TorusGeometry(0.22, 0.032, 8, 18), gold, -0.40, 1.20, 0, Math.PI / 2, 0.35, 0);
-    addM(new THREE.TorusGeometry(0.22, 0.032, 8, 18), gold,  0.40, 1.20, 0, Math.PI / 2, -0.35, 0);
-    // Casque blindé + visière
-    addM(new THREE.SphereGeometry(0.19, 14, 12), blue, 0, 1.54, 0.02);
-    addM(new THREE.BoxGeometry(0.18, 0.12, 0.16), blue, 0, 1.48, 0.14);
-    addM(new THREE.BoxGeometry(0.20, 0.045, 0.06), visor, 0, 1.55, 0.18);
+    // Bottes massives + jambières évasées (cylindres coniques) + genouillères nervurées noires
+    addM(new THREE.BoxGeometry(0.26, 0.15, 0.38), blue, -0.20, 0.075, 0.05);
+    addM(new THREE.BoxGeometry(0.26, 0.15, 0.38), blue,  0.20, 0.075, 0.05);
+    addM(new THREE.CylinderGeometry(0.115, 0.17, 0.44, 12), blue, -0.20, 0.35, 0);
+    addM(new THREE.CylinderGeometry(0.115, 0.17, 0.44, 12), blue,  0.20, 0.35, 0);
+    addM(new THREE.CylinderGeometry(0.11, 0.11, 0.12, 10), dark, -0.20, 0.59, 0);
+    addM(new THREE.CylinderGeometry(0.11, 0.11, 0.12, 10), dark,  0.20, 0.59, 0);
+    addM(new THREE.CylinderGeometry(0.13, 0.12, 0.24, 10), blue, -0.20, 0.74, 0);
+    addM(new THREE.CylinderGeometry(0.13, 0.12, 0.24, 10), blue,  0.20, 0.74, 0);
+
+    // Bassin + ceinture cuir à sacoches & bidons + tabard parchemin bordé d'or
+    addM(new THREE.BoxGeometry(0.52, 0.16, 0.32), blue, 0, 0.88, 0);
+    addM(new THREE.BoxGeometry(0.56, 0.11, 0.36), leather, 0, 0.90, 0);
+    addM(new THREE.BoxGeometry(0.15, 0.12, 0.38), gold, 0, 0.90, 0.01);
+    addM(new THREE.BoxGeometry(0.12, 0.14, 0.12), leather, -0.27, 0.88, 0.14);
+    addM(new THREE.BoxGeometry(0.12, 0.14, 0.12), leather,  0.27, 0.88, 0.14);
+    addM(new THREE.CylinderGeometry(0.05, 0.05, 0.14, 8), dark, -0.30, 0.84, -0.10);
+    addM(new THREE.BoxGeometry(0.24, 0.62, 0.04), cloth, 0, 0.56, 0.20);
+    addM(new THREE.BoxGeometry(0.27, 0.60, 0.03), gold, 0, 0.57, 0.19);
+
+    // Plastron cuirassé + insigne ailé doré original
+    addM(new THREE.BoxGeometry(0.60, 0.54, 0.40), blue, 0, 1.22, 0);
+    addM(new THREE.BoxGeometry(0.46, 0.11, 0.06), gold, 0, 1.30, 0.21);
+    addM(new THREE.BoxGeometry(0.14, 0.16, 0.08), gold, 0, 1.28, 0.22);
+
+    // Paquetage dorsal détaillé : cœur central, grille supérieure, 2 sphères réacteurs + viseur d'épaule
+    addM(new THREE.BoxGeometry(0.48, 0.52, 0.28), blue, 0, 1.28, -0.30);
+    addM(new THREE.TorusGeometry(0.13, 0.032, 8, 16), gold, 0, 1.30, -0.45);
+    addM(new THREE.CylinderGeometry(0.09, 0.09, 0.06, 10), dark, 0, 1.30, -0.45, Math.PI / 2, 0, 0);
+    addM(new THREE.SphereGeometry(0.14, 12, 12), blue, -0.28, 1.48, -0.30);
+    addM(new THREE.SphereGeometry(0.14, 12, 12), blue,  0.28, 1.48, -0.30);
+    addM(new THREE.CylinderGeometry(0.07, 0.09, 0.12, 8), dark, -0.32, 1.44, -0.34, 0, 0, 0.6);
+    addM(new THREE.CylinderGeometry(0.07, 0.09, 0.12, 8), dark,  0.32, 1.44, -0.34, 0, 0, -0.6);
+    // Module optique / scanner d'épaule (inspiré escouade tactique image 3)
+    addM(new THREE.CylinderGeometry(0.03, 0.03, 0.26, 6), dark, -0.30, 1.66, -0.22);
+    addM(new THREE.BoxGeometry(0.18, 0.12, 0.18), dark, -0.30, 1.80, -0.16);
+    addM(new THREE.BoxGeometry(0.12, 0.06, 0.04), visor, -0.30, 1.80, -0.06);
+
+    // Énormes épaulières bombées bordées d'or + sceau de pureté ruban parchemin
+    addM(new THREE.SphereGeometry(0.26, 14, 12), blue, -0.43, 1.38, 0);
+    addM(new THREE.SphereGeometry(0.26, 14, 12), blue,  0.43, 1.38, 0);
+    addM(new THREE.TorusGeometry(0.24, 0.035, 8, 18), gold, -0.43, 1.33, 0, Math.PI / 2, 0.35, 0);
+    addM(new THREE.TorusGeometry(0.24, 0.035, 8, 18), gold,  0.43, 1.33, 0, Math.PI / 2, -0.35, 0);
+    addM(new THREE.SphereGeometry(0.045, 8, 8), redSeal, 0.62, 1.32, 0.10);
+    addM(new THREE.BoxGeometry(0.05, 0.24, 0.03), cloth, 0.63, 1.18, 0.10, 0, 0, 0.14);
+
+    // Tête : visage héroïque découvert sur le Capitaine (comme image 1) ou casque blindé à visière
+    addM(new THREE.CylinderGeometry(0.16, 0.18, 0.10, 12), blue, 0, 1.54, 0);
     if (isBoss) {
-      // Halo de fer doré + crête sur le Capitaine Azur
-      addM(new THREE.TorusGeometry(0.24, 0.028, 8, 20), gold, 0, 1.72, -0.06);
-      addM(new THREE.BoxGeometry(0.06, 0.18, 0.28), gold, 0, 1.72, 0.02);
-    }
-    // Bras + Armes (Bolter lourd ou Fusil Plasma + Gantelet pour le Capitaine)
-    addM(new THREE.CylinderGeometry(0.08, 0.08, 0.44, 8), blue, 0.36, 1.00, 0.16, Math.PI / 3, 0, 0);
-    addM(new THREE.CylinderGeometry(0.08, 0.08, 0.44, 8), blue, -0.36, 1.00, 0.16, Math.PI / 3, 0, 0);
-    if (u.weapon === "plasma") {
-      addM(new THREE.BoxGeometry(0.15, 0.18, 0.82), dark, 0.30, 1.02, 0.56);
-      addM(new THREE.BoxGeometry(0.12, 0.08, 0.42), plasma, 0.30, 1.12, 0.58);
-      // Gantelet énergétique géant main gauche
-      addM(new THREE.BoxGeometry(0.26, 0.28, 0.34), blue, -0.38, 0.96, 0.36);
-      addM(new THREE.BoxGeometry(0.28, 0.06, 0.36), gold, -0.38, 1.05, 0.36);
-    } else if (u.role === "Assaut" || u.role === "Briseur") {
-      addM(new THREE.BoxGeometry(0.12, 0.16, 0.58), dark, 0.32, 1.00, 0.44);
-      // Épée tronçonneuse main gauche
-      addM(new THREE.BoxGeometry(0.08, 0.14, 0.82), gold, -0.38, 1.02, 0.58, -0.25, 0, 0);
-      addM(new THREE.BoxGeometry(0.06, 0.05, 0.78), dark, -0.38, 0.95, 0.58, -0.25, 0, 0);
+      addM(new THREE.SphereGeometry(0.16, 14, 12), skin, 0, 1.69, 0.02);
+      addM(new THREE.SphereGeometry(0.165, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.52), dark, 0, 1.72, -0.01);
+      addM(new THREE.TorusGeometry(0.25, 0.03, 8, 20), gold, 0, 1.84, -0.08);
     } else {
-      // Fusil Bolter lourd tenu à deux mains
-      addM(new THREE.BoxGeometry(0.14, 0.20, 0.78), dark, 0.14, 1.00, 0.46, 0, -0.18, 0);
-      addM(new THREE.CylinderGeometry(0.035, 0.035, 0.22, 8), gold, 0.08, 1.02, 0.88, Math.PI / 2, 0, 0);
+      addM(new THREE.SphereGeometry(0.19, 14, 12), blue, 0, 1.68, 0.02);
+      addM(new THREE.BoxGeometry(0.18, 0.12, 0.16), blue, 0, 1.62, 0.14);
+      addM(new THREE.BoxGeometry(0.20, 0.048, 0.06), visor, 0, 1.69, 0.18);
+    }
+
+    // Bras blindés + Armes (Fusil Plasma + Gantelet pour Chef, Épée tronçonneuse, ou Bolter à lunette)
+    addM(new THREE.CylinderGeometry(0.095, 0.09, 0.48, 8), blue,  0.38, 1.14, 0.18, Math.PI / 3, 0, 0);
+    addM(new THREE.CylinderGeometry(0.095, 0.09, 0.48, 8), blue, -0.38, 1.14, 0.18, Math.PI / 3, 0, 0);
+    if (u.weapon === "plasma") {
+      addM(new THREE.BoxGeometry(0.16, 0.20, 0.86), dark, 0.30, 1.14, 0.58);
+      addM(new THREE.BoxGeometry(0.13, 0.09, 0.44), plasma, 0.30, 1.25, 0.60);
+      addM(new THREE.BoxGeometry(0.28, 0.30, 0.36), blue, -0.40, 1.10, 0.38);
+      addM(new THREE.BoxGeometry(0.30, 0.06, 0.38), gold, -0.40, 1.20, 0.38);
+    } else if (u.role === "Assaut" || u.role === "Briseur") {
+      addM(new THREE.BoxGeometry(0.13, 0.18, 0.62), dark, 0.32, 1.12, 0.46);
+      addM(new THREE.BoxGeometry(0.08, 0.15, 0.86), gold, -0.40, 1.14, 0.60, -0.25, 0, 0);
+      addM(new THREE.BoxGeometry(0.06, 0.05, 0.82), dark, -0.40, 1.07, 0.60, -0.25, 0, 0);
+    } else {
+      // Fusil Bolter lourd avec lunette optique supérieure (image 3)
+      addM(new THREE.BoxGeometry(0.16, 0.22, 0.82), dark, 0.14, 1.12, 0.48, 0, -0.18, 0);
+      addM(new THREE.BoxGeometry(0.09, 0.09, 0.34), dark, 0.14, 1.28, 0.44, 0, -0.18, 0);
+      addM(new THREE.BoxGeometry(0.07, 0.05, 0.04), visor, 0.11, 1.28, 0.62, 0, -0.18, 0);
+      addM(new THREE.CylinderGeometry(0.038, 0.038, 0.24, 8), gold, 0.08, 1.14, 0.92, Math.PI / 2, 0, 0);
     }
   } else if (u.faction === "Viride") {
     const olive = new THREE.MeshStandardMaterial({ color: 0x6f8236, metalness: 0.32, roughness: 0.62 });
@@ -1725,10 +1758,33 @@ renderer.setAnimationLoop(() => {
 });
 
 // Boot asynchrone : charge les 7 GLB Quaternius CC0 puis lance la bataille 3D
+// Paramètres URL utiles pour la QA / partage : ?preset=4p_2h_2ai_coop&style=grimdark|glb&cam=iso|top|pov|closeup
+const qp = new URLSearchParams(location.search);
+if (qp.get("preset") && SETUP_PRESETS[qp.get("preset")]) document.getElementById("preset-sel").value = qp.get("preset");
+if (qp.get("style") && (qp.get("style") === "grimdark" || qp.get("style") === "glb")) document.getElementById("style-sel").value = qp.get("style");
 await loadAllCC0Models();
 build3DTerrain();
 build3DObjectives();
 resetGame();
+if (qp.get("cam") === "top") document.getElementById("cam-top").click();
+else if (qp.get("cam") === "pov") document.getElementById("cam-pov").click();
+else if (qp.get("cam") === "closeup") {
+  // Gros plan héroïque 3/4 face sur Capitaine Azur & son escouade pour QA visuelle
+  const cap = G.units.find(x => x.id === "az-6") || G.units[0];
+  const p = boardTo3D(cap.x, cap.z, 1.35);
+  camera.position.set(p.x - 1.9, p.y + 1.15, p.z - 3.3);
+  controls.target.set(p.x, p.y - 0.1, p.z);
+  controls.update();
+}
+window.__QA_READY__ = true;
+window.__QA_INFO__ = () => ({
+  style: document.getElementById("style-sel").value,
+  preset: document.getElementById("preset-sel").value,
+  unitsCount: G.units.length,
+  visibleUnits: Array.from(unitMeshes.values()).filter(r => r.group.visible && r.body && r.body.children.length > 0).length,
+  glbLoaded: Object.values(GLB_CACHE).filter(Boolean).length,
+  mixers: activeMixers.length
+});
 </script>
 </body>
 </html>

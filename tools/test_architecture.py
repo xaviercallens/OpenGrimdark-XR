@@ -148,6 +148,7 @@ class ArchitectureTests(unittest.TestCase):
         # Validate vendored Three.js MIT & CC0 GLB asset manifest + SHA-256
         import hashlib
         self.assertTrue((ROOT / "web" / "vendor" / "three" / "LICENSE").exists())
+        self.assertTrue((ROOT / "web" / "vendor" / "three" / "SkeletonUtils.js").exists())
         self.assertTrue((ROOT / "THIRD_PARTY_LICENSES.md").exists())
         manifest = json.loads((ROOT / "data" / "assets_manifest.json").read_text(encoding="utf-8"))
         self.assertEqual(manifest["engine_vendor"]["license"], "MIT")
